@@ -3,349 +3,344 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e0b1b">
+<meta name="theme-color" content="#2c2634">
 <meta name="description" content="Unit Shift（单位魔方），在五座试炼舱里用单位转换改变物理规则。">
 <title>Unit Shift · 单位魔方</title>
 <style>
   :root {
-    color-scheme: dark;
-    --ink: #0e0b1b;
-    --surface: #171229;
-    --line: #3a3154;
-    --text: #f4effe;
-    --muted: #b5a7ce;
-    --quiet: #8f82aa;
-    --lit: #e0ff8f;
-    --lavender: #bf9dff;
+    color-scheme: light;
+    --ink: #24212d;
+    --screen-ink: #22351e;
+    --shell: #ded9cf;
+    --muted: #4f4859;
+    --purple: #5b3a62;
+    --lcd: #bec98e;
     --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
     font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   }
-
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
-    margin: 0;
-    min-width: 300px;
-    min-height: 100svh;
-    color: var(--text);
+    margin: 0; min-width: 300px; min-height: 100svh; color: var(--ink);
     background:
-      radial-gradient(ellipse at 50% -18%, #311f52 0%, #170f2d 37%, transparent 68%),
-      radial-gradient(circle at 50% 48%, #201539 0%, transparent 53%), #0e0b1b;
+      radial-gradient(ellipse at 50% 12%, #47394d 0%, #2c2634 53%, #1e1b25 100%);
   }
   button { font: inherit; color: inherit; cursor: pointer; }
   button:disabled { cursor: default; }
-  button:focus-visible { outline: 2px solid var(--lit); outline-offset: 3px; }
-  canvas:focus-visible { outline: 1px solid #d8f98b9c; outline-offset: 3px; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid #f7de79; outline-offset: 3px; }
   h1, h2, p { margin: 0; }
-  .shell { width: min(1160px, calc(100% - 58px)); margin-inline: auto; }
-  .masthead {
-    height: 72px; display: grid; grid-template-columns: 1fr auto 1fr;
-    align-items: center; gap: 14px; border-bottom: 1px solid #ae91e829;
+  .console {
+    --direction-key: 45px;
+    --spell-key: 57px;
+    width: min(822px, calc(100% - 40px));
+    margin: clamp(10px, 2vh, 25px) auto;
+    padding: 13px 24px max(12px, env(safe-area-inset-bottom));
+    border: 1px solid #e7e1d8; border-bottom-color: #969089;
+    border-radius: 20px 20px 77px 21px;
+    background: linear-gradient(125deg, #efebe3, var(--shell) 52%, #cbc4bb);
+    box-shadow: inset 2px 2px 2px #fff9, inset -2px -5px 4px #a29b90b5,
+                0 9px #a49c95, 0 13px #777079, 0 27px 64px #0b07169e;
   }
-  .brand { display: flex; align-items: center; gap: 11px; width: fit-content; white-space: nowrap; }
-  .brand-symbol { position: relative; width: 32px; height: 35px; display: block; }
-  .brand-symbol::before, .brand-symbol::after {
-    content: ''; position: absolute; inset: 6px 6px 6px 3px;
-    border: 2px solid #996aeb; border-radius: 4px; transform: rotate(45deg);
+  .console-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+  .brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .brand-symbol {
+    width: 27px; height: 27px; display: grid; place-items: center; color: #755177;
+    border: 1px solid #aa91a9; border-radius: 6px; background: #d8c8d9;
+    font: 900 15px var(--mono); box-shadow: inset 0 -2px #b9a4bc;
   }
-  .brand-symbol::after { transform: translateX(4px) rotate(45deg) scale(.64); background: #c7abfa; border-color: #e0cfff; box-shadow: 0 0 15px #a17bf1b0; }
-  .wordmark { font-size: 24px; font-weight: 950; font-style: italic; line-height: .92; letter-spacing: -.055em; }
-  .wordmark i { color: var(--lavender); font: inherit; margin-inline: 2px; }
-  .brand-cn { display: block; margin-top: 5px; font-size: 10px; font-weight: 750; letter-spacing: .2em; color: #baabd3; }
-  .level-buttons, .utilities, .actions { display: flex; align-items: center; gap: 7px; }
-  .utilities { justify-content: end; }
-  .level-button, .utility, .tool-button, .pad button, .hint-button {
-    border: 1px solid #4b3b66; background: #241936; color: #e9e0fb; transition: background .16s, border-color .16s, transform .16s;
+  .wordmark { color: #522e54; font-size: 25px; font-weight: 950; font-style: italic; line-height: .9; letter-spacing: -.07em; }
+  .wordmark i { color: #9a5c81; font: inherit; margin-inline: 2px; }
+  .brand-cn { margin-left: 3px; color: #5f5364; font-size: 11px; font-weight: 700; }
+  .utilities { display: flex; gap: 5px; }
+  .utility {
+    min-height: 30px; padding: 3px 8px; color: #514457; background: #e8e2da;
+    border: 1px solid #aaa0a7; border-radius: 6px; box-shadow: 0 1px #a28f99;
+    font-size: 12px; font-weight: 750; white-space: nowrap;
   }
-  .level-button:hover, .utility:hover, .tool-button:hover:not(:disabled), .hint-button:hover, .pad button:hover { border-color: #a285d2; background: #34244f; }
-  button:not(:disabled):active { transform: translateY(1px); }
+  .utility-symbol { color: #6b426d; font-weight: 900; }
+  .utility[aria-pressed="false"] .utility-symbol { color: #665b69; }
+  .utility:hover { background: #fffaf2; }
+  .utility:active { transform: translateY(1px); }
+
+  .bezel {
+    padding: 8px 12px 11px;
+    border: 1px solid #39383e; border-radius: 13px 13px 30px 13px;
+    background: linear-gradient(153deg, #62616b, #484650 56%, #393840);
+    box-shadow: inset 0 2px #a3a1a951, inset 0 -2px #2c2a33, 0 1px #fff8, 0 -2px #a7a19b;
+  }
+  .bezel-top {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px; padding: 1px 0 8px;
+    background-image: linear-gradient(90deg, #a6668f 54%, #64668e 54%), linear-gradient(90deg, #a6668f 54%, #64668e 54%);
+    background-size: 100% 1px; background-repeat: no-repeat; background-position: 0 9px, 0 14px;
+  }
+  .power, .move-count { position: relative; background: #55535f; padding: 2px 6px; color: #ede9ec; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .power { width: fit-content; display: flex; align-items: center; gap: 5px; }
+  .power i { width: 6px; height: 6px; border-radius: 50%; background: #fa816d; box-shadow: 0 0 5px #fa6c5b, inset 0 1px #ffd1ae; }
+  .move-count { justify-self: end; }
+  .move-count strong { color: #faf6f3; font: 800 14px var(--mono); margin-left: 5px; font-variant-numeric: tabular-nums; }
+  .level-buttons { display: flex; gap: 4px; padding-inline: 6px; background: #55535f; }
   .level-button {
-    position: relative; min-width: 39px; height: 33px; border-radius: 6px;
-    color: var(--muted); font: 750 13px var(--mono);
+    position: relative; width: 31px; min-height: 24px; padding: 1px 3px; color: #ece8f1;
+    background: #3c3c46; border: 1px solid #797681; border-radius: 4px;
+    font: 750 11px var(--mono); box-shadow: 0 1px #2a2934;
   }
-  .level-button[aria-current="step"] { color: #221137; background: #c7a9ff; border-color: #e0caff; box-shadow: 0 0 20px #af81f94d; }
-  .level-button[data-won="true"]::after {
-    content: ''; position: absolute; inset: 4px 4px auto auto; width: 5px; height: 5px;
-    background: var(--lit); border-radius: 50%; box-shadow: 0 0 5px #c0f563;
-  }
-  .level-button[aria-current="step"][data-won="true"]::after { background: #4a6232; box-shadow: none; }
-  .utility, .hint-button { min-height: 33px; border-radius: 6px; padding: 4px 9px; font-size: 13px; white-space: nowrap; }
-  .utility-symbol { color: var(--lavender); margin-right: 3px; font-weight: 800; }
-  .utility[aria-pressed="false"] .utility-symbol { color: var(--quiet); }
+  .level-button:hover { border-color: #d4dbc0; }
+  .level-button[aria-current="step"] { color: #29341f; background: #c0ce93; border-color: #e0e7b6; }
+  .level-button[data-won="true"]::after { content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: #ceeb8b; }
+  .level-button[aria-current="step"][data-won="true"]::after { background: #54663d; }
 
-  .game { padding: 19px 0 max(18px, env(safe-area-inset-bottom)); }
-  .chapter {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end; gap: 10px; margin-bottom: 13px;
+  .lcd {
+    position: relative; overflow: hidden; color: var(--screen-ink); background: var(--lcd);
+    border: 2px solid #252831; border-radius: 7px 7px 16px 7px;
+    box-shadow: 0 1px #8f8c91, inset 0 0 12px #2a3b2a73;
   }
-  .chapter-title { display: flex; align-items: center; gap: 13px; }
-  .level-number {
-    min-width: 49px; height: 41px; display: grid; place-items: center;
-    padding: 0 5px; border-radius: 7px; border: 1px solid #705998;
-    background: linear-gradient(#392456, #25183e); color: #dcc6ff;
-    font: 900 24px / 1 var(--mono); box-shadow: inset 0 -3px #170e29;
+  .chapter { padding: 5px 10px 6px; background: linear-gradient(#c5ce9a, #adb982); border-bottom: 1px solid #6b7850; }
+  h1 { display: flex; align-items: center; gap: 7px; font-size: clamp(17px, 2.65vw, 23px); font-weight: 900; line-height: 1.18; letter-spacing: -.045em; }
+  .level-number { min-width: 26px; padding: 2px 4px; border-radius: 3px; color: #e5edbd; background: #425337; font: 800 13px var(--mono); text-align: center; }
+  .goal { margin-top: 3px; font-size: 12px; line-height: 1.25; font-weight: 700; color: #39462d; }
+  .arena { --sector: #9ba974; background: #36422f; }
+  .stage {
+    position: relative; display: grid; place-items: center; padding: 4px; touch-action: none;
+    background: radial-gradient(ellipse at center, var(--sector), #36452f 95%);
   }
-  h1 { color: #f7efff; font-size: clamp(25px, 3vw, 34px); line-height: 1.14; font-weight: 900; letter-spacing: -.045em; }
-  .goal { font-size: 14px; color: #c7b6df; line-height: 1.42; margin-top: 4px; }
-  .actions { padding-bottom: 2px; }
-  .move-count { padding-right: 8px; white-space: nowrap; color: #b9abce; font-size: 12px; }
-  .move-count strong { color: #f6ecfd; font: 800 20px / 1 var(--mono); margin-left: 6px; font-variant-numeric: tabular-nums; }
-  .tool-button { border-radius: 6px; min-height: 35px; display: flex; align-items: center; gap: 5px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
-  .tool-button:disabled { opacity: .48; }
-  .tool-icon { color: #cba9ff; font-size: 17px; line-height: 1; }
-  kbd {
-    display: inline-grid; min-width: 21px; min-height: 21px; padding-inline: 4px; place-items: center;
-    border: 1px solid #695584; border-bottom-width: 2px; border-radius: 4px;
-    color: #d9c9f1; background: #1b142b; font: 750 11px / 1 var(--mono);
-  }
-
-  .arena {
-    --sector: #936acb;
-    position: relative; isolation: isolate; overflow: hidden; border: 1px solid #52406f;
-    border-radius: 15px; box-shadow: 0 18px 45px #06030f66, inset 0 0 0 4px #110b20;
-    background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--sector) 28%, #201431), #100c1d 74%);
-  }
-  .arena::before {
-    content: ''; position: absolute; z-index: -1; inset: 6px; border-radius: 9px;
-    background: radial-gradient(circle, #b399ec2b 1px, transparent 1.6px) 0 0 / 13px 13px;
-    mask-image: linear-gradient(90deg, #000 0%, transparent 24%, transparent 76%, #000 100%);
-  }
-  .arena::after {
-    content: ''; pointer-events: none; position: absolute; inset: 6px 7px 39px;
-    border: solid #9c7cce43; border-width: 0 1px; border-radius: 7px;
-  }
-  .stage { display: grid; place-items: center; position: relative; padding: 11px 36px 9px; touch-action: none; }
-  .stage::before, .stage::after {
-    content: ''; pointer-events: none; position: absolute; top: 20%; bottom: 20%; width: 5px;
-    background: repeating-linear-gradient(0deg, transparent 0 10px, #8b71b272 10px 12px, transparent 12px 19px);
-  }
-  .stage::before { left: 22px; }
-  .stage::after { right: 22px; }
   canvas {
-    display: block; width: min(100%, 890px, calc(max(270px, 100svh - 355px) * 1.625));
-    height: auto; aspect-ratio: 13 / 8; border-radius: 7px;
-    box-shadow: 0 0 0 1px #302238, 0 12px 33px #05030e88, 0 0 52px color-mix(in srgb, var(--sector) 17%, transparent);
+    display: block; width: min(100%, 678px, calc(max(242px, 100svh - 365px) * 1.625));
+    height: auto; aspect-ratio: 13/8; background: #2b382c;
+    box-shadow: 0 0 0 1px #17251f, 0 0 13px #151b17af;
     outline: none; touch-action: none;
   }
+  .stage::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, #14221313 0 1px, transparent 1px 4px);
+  }
+  canvas:focus-visible { outline: 1px solid #aac17e90; outline-offset: 0; }
   .radio {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative;
-    min-height: 38px; border-top: 1px solid #5f487448; padding: 6px 16px;
-    background: linear-gradient(90deg, #1e1530, #171025 70%, #1b132d);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 27px; padding: 3px 9px;
+    color: #25371f; background: #acb982; border-top: 1px solid #6b7850; font-size: 11px; font-weight: 750;
   }
-  .feedback { min-width: 0; display: flex; align-items: center; gap: 8px; color: #c7b8dd; font-size: 13px; line-height: 1.4; }
-  .feedback::before { content: ''; flex: 0 0 7px; height: 7px; transform: rotate(45deg); border: 1px solid #a181cc; border-radius: 1px; }
-  .feedback[data-ready="true"] { color: #ecffc0; }
-  .feedback[data-ready="true"]::before { background: #dbfb91; border-color: #dbfb91; box-shadow: 0 0 10px #dcff85; }
-  .tab-hint { display: flex; align-items: center; gap: 6px; color: #cdbbdd; font-size: 12px; white-space: nowrap; }
+  .feedback { display: flex; align-items: center; gap: 6px; line-height: 1.3; }
+  .feedback::before { content: ''; flex: 0 0 5px; height: 5px; background: #66714a; transform: rotate(45deg); }
+  .feedback[data-ready="true"]::before { background: #345525; }
+  .tab-hint { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 
-  .dock { margin-top: 12px; }
-  .units-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px 13px; margin-bottom: 7px; }
-  .units-heading h2 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 850; }
-  .units-heading h2 b { width: 10px; height: 10px; display: inline-block; border: 1px solid #d4adff; transform: rotate(45deg); background: #9d62dc66; }
-  .units-tools { display: flex; align-items: center; gap: 10px; }
-  .unit-caption { color: #bbacd1; font-size: 12px; }
-  .hint-button { min-height: 25px; padding: 2px 7px; font-size: 12px; }
-  .hint {
-    position: relative; z-index: 1; margin-bottom: 7px; padding: 8px 10px; border: 1px solid #664d88; border-radius: 8px;
-    background: #2e2149; color: #eadcf7; font-size: 13px; line-height: 1.6;
+  .deck { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 11px 10px 0; }
+  .movement { justify-self: start; display: grid; justify-items: center; gap: 5px; }
+  .pad {
+    position: relative; display: grid; grid-template: repeat(3, var(--direction-key)) / repeat(3, var(--direction-key));
+    background: radial-gradient(circle, #bfb7b3 0 47%, transparent 48%); touch-action: none;
   }
+  .pad::before {
+    content: ''; position: absolute; inset: 0; background: #1b1b25; pointer-events: none;
+    clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+  }
+  .pad button, .pad-center {
+    position: relative; display: grid; place-items: center; padding: 0;
+    color: #e7e4ea; border: 0; background: linear-gradient(#45434f, #292831);
+    box-shadow: inset 0 1px #a7a3ac60, inset 0 -3px #13131b, 0 2px 3px #342d3f60;
+    font: 900 15px / 1 var(--mono); touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  .pad button[data-pressed="true"], .pad button:active { background: #20202a; color: #f9e2a1; box-shadow: inset 0 2px 4px #0b0913; }
+  .pad button:hover:not([data-pressed="true"]) { color: #fff2bb; }
+  .pad button:focus-visible { z-index: 1; }
+  .pad [data-direction="up"] { grid-area: 1 / 2; border-radius: 7px 7px 0 0; }
+  .pad [data-direction="left"] { grid-area: 2 / 1; border-radius: 7px 0 0 7px; }
+  .pad [data-direction="right"] { grid-area: 2 / 3; border-radius: 0 7px 7px 0; }
+  .pad [data-direction="down"] { grid-area: 3 / 2; border-radius: 0 0 7px 7px; }
+  .pad-center { grid-area: 2 / 2; box-shadow: none; }
+  .pad-center::after { content: ''; width: 48%; height: 48%; border-radius: 50%; background: linear-gradient(#202029, #393844); box-shadow: inset 0 1px 3px #16151e; }
+  .pad-caption, .units-title { color: #4b4452; font-size: 11px; font-weight: 850; text-align: center; }
+  .pad-caption { line-height: 1.35; }
 
-  .skills { display: grid; grid-template-columns: repeat(var(--skill-count, 2), minmax(0, 1fr)); gap: 8px; }
+  .system-controls { display: grid; grid-template-columns: repeat(3, auto); align-content: center; justify-items: center; gap: 9px; }
+  .system-button {
+    display: grid; justify-items: center; gap: 5px; padding: 4px 1px; min-height: 36px;
+    background: none; border: 0; border-radius: 5px; color: #514759; font-size: 11px; font-weight: 750; white-space: nowrap;
+  }
+  .system-button::before {
+    content: ''; display: block; width: 35px; height: 11px; transform: rotate(-13deg); border: 1px solid #625866; border-radius: 8px;
+    background: linear-gradient(#938793, #68606e); box-shadow: inset 0 1px #d2c4cc, 0 2px #b0a4ac;
+  }
+  .system-button:hover:not(:disabled)::before, .system-button[aria-expanded="true"]::before { background: linear-gradient(#a9799d, #745269); }
+  .system-button:active:not(:disabled)::before { transform: translateY(1px) rotate(-13deg); box-shadow: inset 0 1px #d2c4cc; }
+  .system-button:disabled { opacity: .52; }
+  .system-button span { display: flex; align-items: center; gap: 2px; }
+  .system-button kbd { min-width: 0; padding: 0 2px; min-height: 0; background: #c7bec3; border-color: #a799a2; color: #42374a; font-size: 9px; }
+  .spell-bank { display: grid; justify-items: center; gap: 4px; justify-self: end; }
+  .skills {
+    position: relative; display: grid; grid-template: repeat(3, var(--spell-key)) / repeat(3, var(--spell-key));
+    margin: 0; isolation: isolate;
+  }
+  .skills::before {
+    content: ''; position: absolute; inset: 8%; z-index: -1; border-radius: 50%;
+    background: #beb4b5; box-shadow: inset 0 2px 3px #a397a1, 0 1px #f6f1e8;
+  }
   .skill {
-    --unit: #dacaff; --spectrum: 263; min-height: 65px; min-width: 0; text-align: left; position: relative;
-    display: grid; grid-template-columns: 33px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 6px 9px;
-    border: 1px solid color-mix(in srgb, var(--unit) 40%, #2d2040); border-bottom-width: 3px; border-radius: 8px;
-    background: radial-gradient(ellipse at 0% 0%, hsl(var(--spectrum) 38% 30%), transparent 82%), #20182e;
-    transition: border-color .14s, background .14s, transform .14s;
+    --cap: #763c61; --rim: #9e6686; --base: #4d2744;
+    display: grid; grid-template-rows: auto auto; align-content: center; justify-items: center; gap: 3px;
+    padding: 0 2px; color: #fff2f7; border: 1px solid var(--rim); border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(160deg, var(--rim) -38%, var(--cap) 58%, var(--base) 120%);
+    box-shadow: inset 0 1px 1px #fff7, inset 0 -4px #140b225c, 0 3px #562f4a, 0 5px 6px #23172556;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
-  .skill:hover:not(:disabled), .skill:focus-visible { border-color: var(--unit); }
-  .skill:disabled { opacity: .47; filter: saturate(.45); }
-  .unit-glyph {
-    display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid color-mix(in srgb, var(--unit) 65%, #251b34);
-    border-radius: 8px; color: var(--unit); background: #160f26aa;
-    font: 900 19px / 1 var(--mono); text-shadow: 0 0 11px color-mix(in srgb, var(--unit) 50%, transparent);
+  .skill[data-key="A"] { grid-area: 2 / 3; }
+  .skill[data-key="B"] { grid-area: 3 / 2; --cap: #884952; --rim: #b57680; --base: #642d3d; }
+  .skill[data-key="X"] { grid-area: 1 / 2; --cap: #474671; --rim: #7e7ba9; --base: #302e52; }
+  .skill[data-key="Y"] { grid-area: 2 / 1; --cap: #435b57; --rim: #799587; --base: #293f42; }
+  .skill:disabled { filter: saturate(.42); opacity: .68; }
+  .skill[data-empty="true"] { opacity: .52; }
+  .skill:hover:not(:disabled) { border-color: #fbdfbe; filter: brightness(1.1); }
+  .skill:active:not(:disabled) {
+    transform: translateY(2px); box-shadow: inset 0 2px 5px #21132d, 0 1px var(--base);
   }
-  .skill-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
-  .skill-name b { font: 900 18px / 1 var(--mono); color: var(--unit); }
-  .skill-name small { color: #f0e8f7; font-size: 12px; }
-  .skill-rule { color: #c4b5d6; display: block; margin-top: 4px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .skill-meta { display: grid; gap: 3px; justify-items: end; }
-  .charge { color: var(--unit); font: 800 11px / 1.1 var(--mono); white-space: nowrap; }
-  .charge-pips { display: flex; gap: 3px; }
-  .charge-pips i { width: 7px; height: 3px; border-radius: 2px; background: #594a6e; }
-  .charge-pips i[data-ready="true"] { background: var(--unit); box-shadow: 0 0 5px color-mix(in srgb, var(--unit) 75%, transparent); }
-  .skill.is-casting { animation: cast-key .3s ease-out; }
-  @keyframes cast-key { 35% { border-color: var(--unit); box-shadow: inset 0 0 18px color-mix(in srgb, var(--unit) 48%, transparent); } }
-  .pad { display: none; gap: 6px; margin-top: 9px; grid-template-columns: repeat(4, 1fr) minmax(70px, 1.2fr); }
-  .pad button { min-height: 44px; border-radius: 7px; padding: 4px; font-weight: 750; touch-action: manipulation; }
-  .pad button[aria-pressed="true"] { color: #ebffd0; border-color: #c1e489; background: #344329; }
-
+  .skill.is-casting { animation: cap-press .2s ease-out; }
+  @keyframes cap-press { 35% { transform: translateY(2px); box-shadow: inset 0 2px 5px #21132d, 0 1px var(--base); } }
+  .cap-letter { font: 900 21px / 1 var(--mono); text-shadow: 0 1px #332232; }
+  .spell-mark { display: flex; gap: 2px; align-items: center; min-height: 10px; white-space: nowrap; font: 750 10px / 1 var(--mono); }
+  .spell-unit { color: var(--unit, #ffd9b4); }
+  .charge { color: #fff4f2; }
+  .spell-dots { font-size: 8px; color: #eadbe3; }
+  .units-title { line-height: 1.25; }
+  .hint { margin: 4px 0 7px; padding: 7px 10px; border: 1px solid #ad9bae; border-radius: 8px; background: #efebe3; color: #473851; font-size: 13px; line-height: 1.55; }
+  .speaker { margin: 3px 14px 0 auto; width: 80px; height: 15px; display: flex; gap: 5px; align-items: end; transform: rotate(-18deg); }
+  .speaker i { display: block; width: 6px; height: 12px; border-radius: 4px; background: #7d7279; box-shadow: inset 1px 2px #534853, 1px 1px #f5efe8; }
+  .speaker i:nth-child(2n) { height: 14px; }
+  kbd {
+    display: inline-grid; min-width: 19px; min-height: 19px; padding-inline: 4px; place-items: center;
+    color: #3a3541; background: #e5decf; border: 1px solid #a69b9f; border-bottom-width: 2px; border-radius: 3px; font: 800 10px var(--mono);
+  }
+  .radio kbd { background: #c8d2a5; color: #32412a; border-color: #75845d; min-height: 16px; }
   dialog {
-    color: var(--text); padding: 0; max-height: calc(100dvh - 34px);
-    border: 1px solid #9271bd; border-radius: 15px; background: #1b132c;
-    box-shadow: 0 24px 100px #05020de0, inset 0 1px #bc9bea65; overflow: auto;
+    color: var(--ink); padding: 0; max-height: calc(100dvh - 34px); overflow: auto;
+    border: 2px solid #6a576b; border-radius: 10px 10px 25px 10px; background: #e5ddd0;
+    box-shadow: 0 17px 70px #0b0716aa, inset 0 1px #fffcf5;
   }
-  dialog[open] { animation: reveal .28s cubic-bezier(.2,.8,.32,1); }
-  @keyframes reveal { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
-  dialog::backdrop { background: #090414b9; backdrop-filter: blur(4px); }
-  .guide { width: min(575px, calc(100% - 32px)); }
-  .guide-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #504065; padding: 15px 17px; }
+  dialog[open] { animation: reveal .23s cubic-bezier(.2,.8,.32,1); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+  dialog::backdrop { background: #1a1725b0; backdrop-filter: blur(3px); }
+  .guide { width: min(565px, calc(100% - 28px)); }
+  .guide-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #a99aa6; padding: 13px 14px; }
   .guide-heading h2 { font-size: 19px; font-weight: 850; }
-  .guide-content { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; padding: 17px; }
-  .guide-content h3 { color: #d9bcff; font-size: 14px; margin: 0 0 9px; }
+  .guide-content { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; padding: 15px; }
+  .guide-content h3 { color: #5f3d64; font-size: 14px; margin: 0 0 8px; }
   .guide-controls { grid-column: 1 / -1; }
   .tasks, .map-key, .controls { display: grid; gap: 7px; }
   .task, .feature { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-  .check { width: 15px; height: 15px; flex: 0 0 15px; display: grid; place-items: center; color: transparent; font-size: 10px; border-radius: 4px; border: 1px solid #8168a0; }
-  .task[data-done="true"] .check { background: #dbfb91; color: #262f19; border-color: #dbfb91; font-weight: 900; }
-  .feature-icon {
-    width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border-radius: 5px;
-    border: 1px solid color-mix(in srgb, var(--feature) 45%, #402d57);
-    background: color-mix(in srgb, var(--feature) 14%, #271a39); color: var(--feature);
-    font: 850 15px var(--mono);
-  }
+  .check { width: 15px; height: 15px; flex: 0 0 15px; display: grid; place-items: center; color: transparent; font-size: 10px; border-radius: 3px; border: 1px solid #897780; }
+  .task[data-done="true"] .check { color: #eff4d2; background: #4c6339; border-color: #4c6339; font-weight: 900; }
+  .feature-icon { width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border-radius: 4px; background: #443a4d; color: var(--feature); font: 850 14px var(--mono); }
   .feature-name { font-weight: 750; }
-  .feature-detail, .control-line { color: #c5b5dd; font-size: 12px; line-height: 1.55; }
+  .feature-detail, .control-line { color: #5a4c58; font-size: 12px; line-height: 1.48; }
   .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .control-line { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
-  .keys { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
-
-  .win {
-    width: min(400px, calc(100% - 32px)); padding: 26px 22px 20px; text-align: center; border-color: #b5ce71;
-    background: radial-gradient(ellipse at 50% 0%, #44482c, #251a33 52%, #1b142b 85%);
-  }
-  .win-symbol {
-    display: grid; place-items: center; width: 52px; height: 52px; margin: 4px auto 17px; transform: rotate(-12deg);
-    color: #edffb2; border: 1px solid #c5e97e; border-radius: 12px; background: #394627;
-    box-shadow: 0 0 28px #ccff6055, inset 0 -4px #26301d; font: 900 26px var(--mono);
-  }
-  .win h2 { font-size: 28px; font-weight: 900; }
-  .win p { color: #d3c4df; margin: 7px 0 16px; font-size: 15px; }
-  .next {
-    min-height: 43px; padding: 8px 20px; border: 1px solid #f1ffbf; border-radius: 7px;
-    background: #dcf796; color: #212a16; font-weight: 900; box-shadow: inset 0 -3px #a9c276;
-  }
-  .review { display: block; margin: 6px auto 0; color: #cfbde4; background: none; border: 1px solid transparent; border-radius: 6px; padding: 7px 10px; font-size: 13px; }
-  .review:hover { border-color: #8e72b1; }
+  .control-line { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+  .keys { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .win { width: min(364px, calc(100% - 28px)); padding: 24px 18px 16px; text-align: center; background: linear-gradient(#ecede0, #d7dabc); }
+  .win-symbol { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto 12px; color: #e5efba; border-radius: 9px; background: #435438; font: 900 23px var(--mono); box-shadow: 0 2px #273723; }
+  .win h2 { font-size: 25px; font-weight: 900; }
+  .win p { color: #585050; margin: 5px 0 13px; font-size: 14px; }
+  .next { min-height: 40px; padding: 7px 14px; border: 1px solid #533a5d; border-radius: 7px; background: #68476c; color: #fff3f8; font-weight: 850; box-shadow: inset 0 -2px #45314c; }
+  .review { display: block; margin: 5px auto 0; color: #504754; background: none; border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; font-size: 13px; }
+  .review:hover { border-color: #89778e; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  @media (min-width: 741px) and (max-height: 830px) {
-    .shell { width: min(1060px, calc(100% - 48px)); }
-    .masthead { height: 55px; }
-    .game { padding-top: 11px; }
-    .chapter { margin-bottom: 9px; }
-    .stage { padding-block: 7px; }
-    canvas { width: min(100%, 890px, calc(max(260px, 100svh - 313px) * 1.625)); }
-    .dock { margin-top: 8px; }
-    .skill { min-height: 59px; }
+  @media (max-width: 600px) {
+    .console { --direction-key: 39px; --spell-key: 49px; width: calc(100% - 24px); margin: 12px auto; padding: 12px 13px 15px; border-radius: 15px 15px 57px 16px; }
+    .console-top { margin-bottom: 8px; }
+    .bezel { padding: 6px 7px 8px; border-radius: 10px 10px 23px 10px; }
+    .bezel-top { padding-bottom: 6px; }
+    .level-button { width: 27px; }
+    .chapter { padding-inline: 6px; }
+    .goal { font-size: 11px; }
+    .deck { margin-inline: 2px; }
+    .speaker { margin-right: 9px; }
   }
-  @media (max-width: 740px) {
-    .shell { width: calc(100% - 24px); }
-    .masthead { height: 60px; gap: 8px; }
-    .level-buttons, .utilities, .actions { gap: 4px; }
-    .level-button { min-width: 30px; height: 31px; font-size: 12px; }
-    .game { padding-top: 15px; }
-    .stage { padding-inline: 10px; }
-    .stage::before, .stage::after, .arena::after { display: none; }
-    canvas { width: 100%; }
-    .skill-rule { display: none; }
-    .skill { min-height: 59px; }
-    .pad { display: grid; }
+  @media (max-width: 460px) {
+    .console { --direction-key: 36px; --spell-key: 42px; width: calc(100% - 16px); padding-inline: 9px; }
+    .wordmark { font-size: 22px; }
+    .brand-symbol { width: 24px; height: 24px; }
+    .utilities { gap: 3px; }
+    .utility { padding-inline: 5px; }
+    .deck { gap: 4px; }
+    .system-controls { grid-template-columns: 1fr; gap: 3px; }
+    .system-button { min-height: 30px; gap: 3px; padding-block: 2px; }
+    .system-button::before { width: 27px; height: 8px; }
+    .pad-caption, .units-title { font-size: 10px; }
+    .cap-letter { font-size: 18px; }
+    .spell-mark { gap: 1px; font-size: 9px; }
+    .radio { padding-inline: 5px; font-size: 10px; }
+    .guide-content, .controls { grid-template-columns: 1fr; }
   }
-  @media (max-width: 565px) {
-    .shell { width: calc(100% - 20px); }
-    .masthead { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .level-buttons { justify-content: center; }
-    .brand { gap: 5px; }
-    .brand-symbol { width: 23px; height: 27px; }
-    .brand-symbol::before, .brand-symbol::after { inset: 5px 4px 5px 1px; }
-    .wordmark { font-size: 17px; }
-    .brand-cn { font-size: 9px; margin-top: 4px; }
-    .level-button { min-width: 24px; height: 28px; font-size: 11px; }
-    .utility { min-width: 30px; padding-inline: 4px; font-size: 12px; }
-    .utility-symbol { margin: 0; }
-    .utility .utility-text { display: none; }
-    .chapter { align-items: center; gap: 4px 7px; margin-bottom: 10px; }
-    .chapter-title, .chapter-title > div { display: contents; }
-    .chapter h1 { grid-column: 1; grid-row: 1; }
-    .level-number { display: none; }
-    .goal { grid-column: 1 / -1; grid-row: 2; margin-top: 0; font-size: 12px; }
-    .actions { grid-column: 2; grid-row: 1; }
-    .move-count { padding-right: 3px; font-size: 0; }
-    .move-count strong { font-size: 16px; margin: 0; }
-    .tool-button { min-height: 33px; padding: 4px; font-size: 12px; }
-    .tool-button kbd { display: none; }
-    .stage { padding: 5px; }
-    .radio { padding-inline: 8px; min-height: 34px; }
-    .feedback, .tab-hint { font-size: 11px; }
-    .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
-    .skill { min-height: 51px; padding: 4px 6px; gap: 5px; grid-template-columns: 29px minmax(0, 1fr) auto; }
-    .unit-glyph { width: 28px; height: 30px; font-size: 15px; }
-    .guide-content { grid-template-columns: 1fr; }
-    .controls { gap: 7px; grid-template-columns: 1fr; }
+  @media (max-width: 344px) {
+    .console { --direction-key: 32px; --spell-key: 38px; }
+    .brand-cn { display: none; }
+    .level-button { width: 24px; }
+    .level-buttons { gap: 3px; padding-inline: 2px; }
   }
-  @media (max-width: 375px) {
-    .masthead { gap: 5px; }
-    .wordmark { font-size: 15px; }
-    .level-buttons { gap: 3px; }
-    .level-button { min-width: 21px; padding-inline: 2px; }
-    .utility { min-width: 25px; }
+  @media (min-width: 601px) and (max-height: 830px) {
+    .console { --direction-key: 39px; --spell-key: 48px; padding-top: 9px; }
+    .console-top { margin-bottom: 7px; }
+    canvas { width: min(100%, 678px, calc(max(203px, 100svh - 407px) * 1.625)); }
+    .deck { margin-top: 7px; }
   }
-  @media (pointer: coarse) { .pad { display: grid; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-  <header class="shell masthead">
-    <div class="brand" aria-label="Unit Shift 单位魔方">
-      <span class="brand-symbol" aria-hidden="true"></span>
-      <div><div class="wordmark">UNIT<i>//</i>SHIFT</div><span class="brand-cn">单位魔方</span></div>
-    </div>
-    <nav class="level-buttons" id="level-buttons" aria-label="关卡选择"></nav>
-    <div class="utilities">
-      <button class="utility" type="button" id="sound" aria-pressed="true" aria-label="音效"><span class="utility-symbol" aria-hidden="true">♪</span> <span class="utility-text">音效</span></button>
-      <button class="utility" type="button" id="guide-button" aria-haspopup="dialog" aria-label="玩法"><span class="utility-symbol" aria-hidden="true">?</span> <span class="utility-text">玩法</span></button>
-    </div>
-  </header>
-  <main class="shell game">
-    <section class="chapter" aria-labelledby="level-name">
-      <div class="chapter-title">
-        <span class="level-number" id="level-number" aria-hidden="true"></span>
-        <div><h1 id="level-name"></h1><p class="goal" id="goal"></p></div>
+  <main class="console">
+    <header class="console-top">
+      <div class="brand" aria-label="Unit Shift 单位魔方">
+        <span class="brand-symbol" aria-hidden="true">◆</span>
+        <span class="wordmark">UNIT<i>//</i>SHIFT</span><span class="brand-cn">单位魔方</span>
       </div>
-      <div class="actions">
+      <div class="utilities">
+        <button class="utility" type="button" id="sound" aria-pressed="true" aria-label="音效"><span class="utility-symbol" aria-hidden="true">♪</span> 音效</button>
+        <button class="utility" type="button" id="guide-button" aria-haspopup="dialog"><span class="utility-symbol" aria-hidden="true">?</span> 玩法</button>
+      </div>
+    </header>
+    <div class="bezel">
+      <div class="bezel-top">
+        <span class="power"><i aria-hidden="true"></i>运行</span>
+        <nav class="level-buttons" id="level-buttons" aria-label="关卡选择"></nav>
         <span class="move-count">步数<strong id="turns">00</strong></span>
-        <button class="tool-button" id="undo" type="button" aria-keyshortcuts="Z"><span class="tool-icon" aria-hidden="true">↶</span>撤销 <kbd>Z</kbd></button>
-        <button class="tool-button" id="reset" type="button" aria-keyshortcuts="R"><span class="tool-icon" aria-hidden="true">⟳</span>重置 <kbd>R</kbd></button>
       </div>
-    </section>
-    <section class="arena" id="arena" aria-label="棋盘">
-      <div class="stage">
-        <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="goal feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
+      <div class="lcd">
+        <section class="chapter" aria-labelledby="level-name">
+          <h1><span class="level-number" id="level-number" aria-hidden="true"></span><span id="level-name"></span></h1>
+          <p class="goal" id="goal"></p>
+        </section>
+        <section class="arena" id="arena" aria-label="棋盘">
+          <div class="stage">
+            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="goal feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
+          </div>
+          <div class="radio">
+            <p class="feedback" id="feedback" role="status"></p>
+            <span class="tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> 切换</span>
+          </div>
+        </section>
       </div>
-      <div class="radio">
-        <p class="feedback" id="feedback" role="status"></p>
-        <span class="tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> 或点选</span>
-      </div>
-    </section>
-    <section class="dock" aria-labelledby="units-title">
-      <div class="units-heading">
-        <h2 id="units-title"><b aria-hidden="true"></b>单位转换</h2>
-        <div class="units-tools">
-          <span class="unit-caption" id="unit-caption"></span>
-          <button type="button" class="hint-button" id="hint-button" aria-expanded="false" aria-controls="hint">提示</button>
+    </div>
+    <div class="deck">
+      <section class="movement" aria-label="方向键">
+        <div class="pad" aria-describedby="pad-caption">
+          <button type="button" data-direction="up" aria-label="向上">▲</button>
+          <button type="button" data-direction="left" aria-label="向左">◀</button>
+          <span class="pad-center" aria-hidden="true"></span>
+          <button type="button" data-direction="right" aria-label="向右">▶</button>
+          <button type="button" data-direction="down" aria-label="向下">▼</button>
         </div>
+        <p class="pad-caption" id="pad-caption"></p>
+      </section>
+      <div class="system-controls">
+        <button class="system-button" id="undo" type="button" aria-keyshortcuts="Z"><span>撤销 <kbd>Z</kbd></span></button>
+        <button class="system-button" id="reset" type="button" aria-keyshortcuts="R"><span>重置 <kbd>R</kbd></span></button>
+        <button class="system-button" id="hint-button" type="button" aria-expanded="false" aria-controls="hint"><span>提示</span></button>
       </div>
-      <p class="hint" id="hint" hidden></p>
-      <div class="skills" id="skills"></div>
-      <div class="pad" aria-label="触屏移动">
-        <button type="button" data-direction="left" aria-label="向左">←</button>
-        <button type="button" data-direction="up" aria-label="向上">↑</button>
-        <button type="button" data-direction="down" aria-label="向下">↓</button>
-        <button type="button" data-direction="right" aria-label="向右">→</button>
-        <button type="button" id="push-mode" aria-pressed="false" hidden>推毫米</button>
-      </div>
-    </section>
+      <section class="spell-bank" aria-labelledby="units-title">
+        <div class="skills" id="skills"></div>
+        <h2 class="units-title" id="units-title">单位转换 <span class="sr-only" id="unit-caption"></span></h2>
+      </section>
+    </div>
+    <p class="hint" id="hint" hidden></p>
+    <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </main>
   <dialog class="guide" id="guide" aria-labelledby="guide-title">
     <div class="guide-heading"><h2 id="guide-title">玩法</h2><button class="utility" id="guide-close" type="button" autofocus>关闭</button></div>
@@ -356,11 +351,11 @@
         <h3>操作</h3>
         <div class="controls">
           <div class="control-line"><span>移动 / 推箱</span><span class="keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span></div>
-          <div class="control-line"><span>转换单位</span><span class="keys"><kbd>1</kbd>–<kbd>6</kbd></span></div>
+          <div class="control-line"><span>转换单位</span><span class="keys">ABXY / <kbd>1</kbd>–<kbd>4</kbd></span></div>
           <div class="control-line"><span>切换目标</span><span class="keys"><kbd>Tab</kbd> / 点击</span></div>
           <div class="control-line"><span>撤销 / 重置</span><span class="keys"><kbd>Z</kbd> / <kbd>R</kbd></span></div>
-          <div class="control-line" id="mm-control"><span>推毫米箱</span><span class="keys"><kbd>Shift</kbd> + <kbd>方向</kbd></span></div>
-          <div class="control-line"><span>触屏移动</span><span>滑动棋盘 / 方向按钮</span></div>
+          <div class="control-line" id="mm-control"><span>推毫米箱</span><span class="keys">长按方向 / <kbd>Shift</kbd> + 方向</span></div>
+          <div class="control-line"><span>触屏移动</span><span>十字键 / 滑动棋盘</span></div>
         </div>
       </section>
     </div>
@@ -376,12 +371,12 @@
 'use strict';
 
 const UNITS = {
-  kg: { name: '千克', color: '#b2c8df', hue: 208, edge: '#6885a0', fill: '#334d69', short: '普通推箱', rule: '每次推动一个箱子，可压普通压力板。' },
-  t: { name: '吨', color: '#ffaf98', hue: 12, edge: '#d6806f', fill: '#643d43', short: '重压与破碎', rule: '无法推动，可压住重型压力板，或压碎脆弱地板。' },
-  mm: { name: '毫米', color: '#ebdaff', hue: 266, edge: '#a991ec', fill: '#53477c', short: '可跨越、穿栅栏', rule: '直接跨越。按住 Shift 再移动可推过栅栏，无法触发压力板。' },
-  cm: { name: '厘米', color: '#f7dc90', hue: 44, edge: '#d6b45d', fill: '#69583a', short: '双箱连推、遇水成桥', rule: '可一次推动两个相连的厘米箱，推入水格后成为浮桥。' },
-  L: { name: '升', color: '#a4e5ff', hue: 194, edge: '#4cbbeb', fill: '#163b53', short: '涉水、灭火、导电', rule: '化为可以涉过的水格，熄灭自身及相邻火焰，并传导电力。' },
-  v: { name: '伏特', color: '#e1fc9d', hue: 80, edge: '#a8d568', fill: '#425d40', short: '供电并打开电动门', rule: '可推动。自身或连通的水域与电源接口相邻时，打开电动门。' }
+  kg: { name: '千克', color: '#b2c8df', edge: '#6885a0', fill: '#334d69', short: '普通推箱', rule: '每次推动一个箱子，可压普通压力板。' },
+  t: { name: '吨', color: '#ffaf98', edge: '#d6806f', fill: '#643d43', short: '重压与破碎', rule: '无法推动，可压住重型压力板，或压碎脆弱地板。' },
+  mm: { name: '毫米', color: '#ebdaff', edge: '#a991ec', fill: '#53477c', short: '可跨越、穿栅栏', rule: '轻点方向键跨过。长按方向键或按住 Shift 移动可推动，能穿栅栏，无法触发压力板。' },
+  cm: { name: '厘米', color: '#f7dc90', edge: '#d6b45d', fill: '#69583a', short: '双箱连推、遇水成桥', rule: '可一次推动两个相连的厘米箱，推入水格后成为浮桥。' },
+  L: { name: '升', color: '#a4e5ff', edge: '#4cbbeb', fill: '#163b53', short: '涉水、灭火、导电', rule: '化为可以涉过的水格，熄灭自身及相邻火焰，并传导电力。' },
+  v: { name: '伏特', color: '#e1fc9d', edge: '#a8d568', fill: '#425d40', short: '供电并打开电动门', rule: '可推动。自身或连通的水域与电源接口相邻时，打开电动门。' }
 };
 
 const FEATURES = {
@@ -416,7 +411,7 @@ const LEVELS = [
   {
     name: '栅栏与复原', goal: '让毫米箱越过铁栅栏，再复原为千克箱压住开关。',
     stock: { mm: 1, kg: 1 }, key: ['F', 'P', 'E'],
-    hint: '按住 Shift 向右推毫米箱，直到它停在栅栏后的灰色压力板上。从左上方通道绕过去，在另一侧将它复原。',
+    hint: '长按右方向键，把毫米箱一直推到栅栏后的灰色压力板上。也可以按住 Shift 再向右移动。从左上方通道绕过去，在另一侧将它复原。',
     tasks: [['送箱子越过栅栏', 'across'], ['压住普通压力板', 'normal'], ['抵达出口', 'exit']],
     map: [
       '#############',
@@ -675,13 +670,13 @@ const CELL = 64;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const DOORS = 'rdDG';
 const PALETTES = [
-  { accent: '#a77af0', wall: '#342950', wallShade: '#251b3b', floor: '#211a35', floorLit: '#251d3c', grid: '#4b3b6878' },
-  { accent: '#79aad4', wall: '#2c364f', wallShade: '#1d253d', floor: '#1b2638', floorLit: '#202b41', grid: '#52698b6c' },
-  { accent: '#6dd1c6', wall: '#293f50', wallShade: '#1b2b3b', floor: '#172d36', floorLit: '#1b353e', grid: '#426a766f' },
-  { accent: '#e0a46c', wall: '#403049', wallShade: '#2c2038', floor: '#2c2239', floorLit: '#33263d', grid: '#72516a6e' },
-  { accent: '#ed7baa', wall: '#3e2949', wallShade: '#2c1b39', floor: '#2c1a33', floorLit: '#311e3a', grid: '#72455d75' }
+  { accent: '#9ca773', wall: '#44513a', wallShade: '#303c2d', floor: '#5b6848', floorLit: '#626f4c', grid: '#333f2dbf' },
+  { accent: '#7b9b91', wall: '#384c48', wallShade: '#293b3a', floor: '#4d645a', floorLit: '#546c61', grid: '#293d3abf' },
+  { accent: '#82aa86', wall: '#3c5448', wallShade: '#2a3c38', floor: '#4a6553', floorLit: '#506e57', grid: '#2b453dbf' },
+  { accent: '#a89b68', wall: '#514c36', wallShade: '#3b3a2b', floor: '#696548', floorLit: '#706b4b', grid: '#423e2cbf' },
+  { accent: '#9d918a', wall: '#494642', wallShade: '#333439', floor: '#605a4e', floorLit: '#686055', grid: '#403e37bf' }
 ];
-const GLYPHS = { kg: '▣', t: '⬢', mm: '✦', cm: '▰', L: '≈', v: 'ϟ' };
+const SPELL_KEYS = ['A', 'B', 'X', 'Y'];
 
 function poly(points, fill, stroke, width = 1) {
   ctx.beginPath();
@@ -977,15 +972,12 @@ function drawReticle(time, primary) {
   ctx.restore();
 }
 
-function drawPlayer(facing, sharesCell, now, moving) {
+function drawPlayer(facing, now, moving) {
   ctx.save();
   const lift = moving ? -Math.sin(moving * Math.PI) * 3.5 : 0;
   const [dx, dy] = DIRECTIONS[facing];
   const nudge = blocked && !reducedMotion.matches ? Math.sin(Math.PI * ratioAt(blocked, now)) * 5 : 0;
-  const x = (sharesCell ? 15 : 32) + dx * nudge;
-  const y = (sharesCell ? 50 : 32) + dy * nudge;
-  ctx.translate(x, y);
-  if (sharesCell) ctx.scale(.58, .58);
+  ctx.translate(32 + dx * nudge, 32 + dy * nudge);
   halo(0, 10, 33, '#ccf27866');
   rounded(-18, 10, 36, 15, 6, '#100c1ee0');
   ctx.translate(0, lift);
@@ -1003,6 +995,40 @@ function drawPlayer(facing, sharesCell, now, moving) {
   line([[-10, -18], [4, -18]], '#fffcdfb0', 1.5);
   line([[7, -21], [11, -26]], '#f1f5ad', 1.4);
   dot(12, -27, 2.65, '#edffd1');
+  ctx.restore();
+}
+
+function drawMillimeterOutline() {
+  ctx.save();
+  ctx.setLineDash([4, 2]);
+  rounded(17, 16, 30, 30, 5, '#aa88e11c', '#241d39bf', 3.1);
+  rounded(17, 16, 30, 30, 5, null, '#f0dcff', 1.55);
+  ctx.setLineDash([]);
+  rounded(10, 47, 44, 14, 4, '#2c2244e6', '#d6bcff', 1);
+  ctx.font = '900 12px Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f0dcff';
+  ctx.fillText('100mm', 32, 54);
+  ctx.restore();
+}
+
+function drawWaterBubbles(time) {
+  ctx.save();
+  for (const [index, phase] of [.13, .42, .7].entries()) {
+    const rise = (time * 1.15 + phase) % 1;
+    const x = 27 + index * 5 + Math.sin(rise * 6 + index) * 3;
+    const y = 9 - rise * 27;
+    const radius = 2.3 + rise * 2;
+    ctx.globalAlpha = 1 - rise * .65;
+    dot(x, y, radius, '#397990a8');
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = '#d2fbff';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    dot(x - 1, y - 1, .7, '#f1ffff');
+  }
   ctx.restore();
 }
 
@@ -1148,7 +1174,12 @@ function paint(now = 0) {
   }
   const tween = motion.get('player');
   const moving = tween && !reducedMotion.matches ? ratioAt(tween, now) : 0;
-  at(position('player', state.player, now), () => drawPlayer(blocked?.direction ?? state.facing, !!boxAt(state, state.player), now, moving));
+  const playerPosition = position('player', state.player, now);
+  const visibleCell = indexAt(Math.round(playerPosition[0] / CELL), Math.round(playerPosition[1] / CELL));
+  const underPlayer = boxAt(state, visibleCell)?.unit;
+  at(playerPosition, () => drawPlayer(blocked?.direction ?? state.facing, now, moving));
+  if (underPlayer === 'mm') at(coord(visibleCell), drawMillimeterOutline);
+  if (underPlayer === 'L') at(playerPosition, () => drawWaterBubbles(time));
   drawSparks(now);
   if (blocked && ratioAt(blocked, now) === 1) blocked = null;
 }
@@ -1229,7 +1260,6 @@ let levelIndex = 0;
 let state;
 let devices;
 let won = false;
-let pushMode = false;
 let message = '';
 let levelButtons = [];
 let skillButtons = [];
@@ -1256,11 +1286,9 @@ function buildLevelPanel(level) {
   $('hint').hidden = true;
   $('hint').textContent = level.hint;
   $('hint-button').setAttribute('aria-expanded', 'false');
-  $('hint-button').textContent = '提示';
+  $('hint-button').firstElementChild.textContent = '提示';
   $('mm-control').hidden = !level.stock.mm;
-  $('push-mode').hidden = !level.stock.mm;
-  $('push-mode').setAttribute('aria-pressed', 'false');
-  $('push-mode').parentElement.style.gridTemplateColumns = level.stock.mm ? '' : 'repeat(4, 1fr)';
+  $('pad-caption').textContent = level.stock.mm ? '轻点越过 · 长按推动' : '方向键';
   taskRows = level.tasks.map(([name]) => {
     const row = document.createElement('div');
     row.className = 'task';
@@ -1281,26 +1309,30 @@ function buildLevelPanel(level) {
     return row;
   }));
   const units = Object.keys(level.stock);
-  $('skills').style.setProperty('--skill-count', units.length);
-  skillButtons = units.map((unit, index) => {
-    const info = UNITS[unit];
+  skillButtons = SPELL_KEYS.map((key, index) => {
+    const unit = units[index];
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'skill';
+    button.dataset.key = key;
+    button.innerHTML = '<span class="cap-letter"></span><span class="spell-mark"></span>';
+    button.firstElementChild.textContent = key;
+    const mark = button.lastElementChild;
+    if (!unit) {
+      button.dataset.empty = 'true';
+      button.disabled = true;
+      button.setAttribute('aria-label', key + '，本关未分配');
+      mark.textContent = '–';
+      return { key, unit, button };
+    }
+    const info = UNITS[unit];
     button.style.setProperty('--unit', info.color);
-    button.style.setProperty('--spectrum', info.hue);
-    button.title = info.rule;
+    button.title = key + ' / ' + (index + 1) + ' · ' + info.name + '。' + info.rule;
     button.setAttribute('aria-keyshortcuts', index + 1);
-    button.innerHTML = '<span class="unit-glyph" aria-hidden="true"></span><span><span class="skill-name"><b></b><small></small></span><span class="skill-rule"></span></span><span class="skill-meta"><kbd></kbd><span class="charge"></span><span class="charge-pips" aria-hidden="true"></span></span>';
-    button.querySelector('.unit-glyph').textContent = GLYPHS[unit];
-    button.querySelector('kbd').textContent = index + 1;
-    button.querySelector('b').textContent = unit;
-    button.querySelector('small').textContent = info.name;
-    button.querySelector('.skill-rule').textContent = info.short;
+    mark.innerHTML = '<span class="spell-unit"></span><span class="spell-dots">·</span><span class="charge"></span>';
+    mark.firstElementChild.textContent = unit;
     button.addEventListener('click', () => playCast(unit));
-    const pips = Array.from({ length: level.stock[unit] }, () => document.createElement('i'));
-    button.querySelector('.charge-pips').append(...pips);
-    return { unit, button, charge: button.querySelector('.charge'), pips };
+    return { key, unit, button, charge: mark.lastElementChild };
   });
   $('skills').replaceChildren(...skillButtons.map(skill => skill.button));
 }
@@ -1329,16 +1361,16 @@ function update(nextDevices = mechanisms(state)) {
   $('undo').disabled = historyStack.length === 0;
   $('feedback').dataset.ready = !!target;
   let prompt = '靠近箱子即可改变单位';
-  if (target) prompt = '已选中 100' + target.unit + ' · 按数字键或点击下方卡片施法';
-  if (levelIndex === 0 && state.turns === 0) prompt = '已选中 100kg · 按 2 或点击毫米卡片缩小它';
+  if (target) prompt = '已选中 100' + target.unit + ' · 按 ABXY 或数字键施法';
+  if (levelIndex === 0 && state.turns === 0) prompt = '已选中 100kg · 按 B（数字键 2）缩小箱子';
   $('feedback').textContent = message || (won ? '出口已抵达' : prompt);
   $('tab-hint').hidden = options < 2 || won;
-  $('unit-caption').textContent = '数字键 1–' + skillButtons.length;
-  for (const { unit, button, charge, pips } of skillButtons) {
-    charge.textContent = state.stock[unit] + ' 次';
-    pips.forEach((pip, index) => { pip.dataset.ready = index < state.stock[unit]; });
+  $('unit-caption').textContent = 'A 对应 1，B 对应 2，X 对应 3，Y 对应 4';
+  for (const { key, unit, button, charge } of skillButtons) {
+    if (!unit) continue;
+    charge.textContent = state.stock[unit];
     button.disabled = state.stock[unit] === 0;
-    button.setAttribute('aria-label', UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + UNITS[unit].rule);
+    button.setAttribute('aria-label', key + '，' + UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + UNITS[unit].rule);
   }
   levelButtons.forEach((button, index) => {
     const current = index === levelIndex;
@@ -1362,13 +1394,13 @@ function focusBoard() {
 
 function loadLevel(index, feedback = '') {
   if ($('win').open) $('win').close();
+  stopDirection();
   clearEffects();
   levelIndex = index;
   state = createState(LEVELS[levelIndex]);
   syncTarget(state);
   historyStack.length = 0;
   won = false;
-  pushMode = false;
   message = feedback;
   buildLevelPanel(LEVELS[levelIndex]);
   update();
@@ -1382,6 +1414,7 @@ function notify(feedback) {
 
 function finishLevel() {
   won = true;
+  stopDirection();
   addSpark(state.player, '#dfff9d', 'win', performance.now());
   cue('win');
   if (!record[levelIndex] || state.turns < record[levelIndex]) {
@@ -1422,7 +1455,8 @@ function commit(result, unit = '') {
   message = gateOpened ? '机关已接通 · 门开了' : '';
   if (unit && !gateOpened) {
     const changed = state.boxes.find(box => box.id === before.target);
-    if (levelIndex === 0 && unit === 'mm') message = '已转为 100mm · 按方向键跨过去';
+    if (levelIndex === 0 && unit === 'mm') message = '已转为 100mm · 轻点方向键直接踩过去';
+    else if (levelIndex === 1 && unit === 'mm') message = '已转为 100mm · 长按方向键把它推过栅栏';
     else if (changed) message = '已转为 100' + unit + ' · ' + UNITS[unit].short;
   }
   if (state.boxes.some(box => box.bridge && !before.boxes.some(old => old.id === box.id && old.bridge))) {
@@ -1452,6 +1486,7 @@ function playMove(direction, pushSmall = false) {
     }
     const box = boxAt(state, offset(state.player, DIRECTIONS[direction]));
     if (box?.unit === 't') notify('100t 无法推动 · 试着从旁边绕过去');
+    if (box?.unit === 'mm' && state.tiles[box.cell] === 'F' && !pushSmall) notify('长按方向键可把毫米箱推出栅栏');
   }
 }
 
@@ -1472,6 +1507,7 @@ function playCast(unit) {
 }
 
 function undo() {
+  stopDirection();
   if (!historyStack.length) return;
   if ($('win').open) $('win').close();
   clearEffects();
@@ -1519,7 +1555,7 @@ canvas.addEventListener('pointerup', event => {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
   lastSwipe = performance.now();
   const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-  playMove(direction, pushMode);
+  playMove(direction);
 });
 canvas.addEventListener('pointermove', event => {
   canvas.style.cursor = pointedBox(event) ? 'pointer' : 'default';
@@ -1532,7 +1568,10 @@ canvas.addEventListener('click', event => {
 });
 $('undo').addEventListener('click', undo);
 $('reset').addEventListener('click', reset);
-$('guide-button').addEventListener('click', () => $('guide').showModal());
+$('guide-button').addEventListener('click', () => {
+  stopDirection();
+  $('guide').showModal();
+});
 $('guide-close').addEventListener('click', () => $('guide').close());
 $('guide').addEventListener('close', focusBoard);
 $('review').addEventListener('click', () => $('win').close());
@@ -1556,28 +1595,59 @@ $('hint-button').addEventListener('click', () => {
   const show = $('hint').hidden;
   $('hint').hidden = !show;
   $('hint-button').setAttribute('aria-expanded', show);
-  $('hint-button').textContent = show ? '收起提示' : '提示';
+  $('hint-button').firstElementChild.textContent = show ? '收起提示' : '提示';
 });
-for (const button of document.querySelectorAll('[data-direction]')) {
-  let lastTouch = -Infinity;
-  button.addEventListener('pointerup', event => {
-    if (event.pointerType === 'mouse' || !event.isPrimary) return;
-    const bounds = button.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right
-      || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
-    lastTouch = performance.now();
-    playMove(button.dataset.direction, pushMode);
+
+const directionButtons = Object.fromEntries(
+  [...document.querySelectorAll('[data-direction]')].map(button => [button.dataset.direction, button])
+);
+let heldDirection;
+function stopDirection(source, tap = false) {
+  const hold = heldDirection;
+  if (!hold || (source && hold.source !== source)) return;
+  heldDirection = null;
+  clearTimeout(hold.timer);
+  delete directionButtons[hold.direction].dataset.pressed;
+  if (tap && hold.pending) playMove(hold.direction);
+}
+
+function holdDirection(direction, source, pushSmall = false) {
+  if (won || $('guide').open) return;
+  stopDirection();
+  const box = boxAt(state, offset(state.player, DIRECTIONS[direction]));
+  const pending = !pushSmall && box?.unit === 'mm';
+  const hold = { source, direction, pending, timer: 0 };
+  heldDirection = hold;
+  directionButtons[direction].dataset.pressed = 'true';
+  const repeat = () => {
+    if (heldDirection !== hold) return;
+    hold.pending = false;
+    playMove(direction, pushSmall || pending);
+    if (heldDirection === hold) hold.timer = setTimeout(repeat, 145);
+  };
+  if (!pending) playMove(direction, pushSmall);
+  if (heldDirection === hold) hold.timer = setTimeout(repeat, 280);
+}
+
+for (const [direction, button] of Object.entries(directionButtons)) {
+  button.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.preventDefault();
+    button.setPointerCapture(event.pointerId);
+    holdDirection(direction, 'pointer-' + event.pointerId, event.shiftKey);
   });
+  button.addEventListener('pointerup', event => {
+    const { left, right, top, bottom } = button.getBoundingClientRect();
+    const inside = event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom;
+    stopDirection('pointer-' + event.pointerId, inside);
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    button.addEventListener(type, event => stopDirection('pointer-' + event.pointerId));
+  }
   button.addEventListener('click', event => {
-    if (event.detail && event.pointerType !== 'mouse' && performance.now() - lastTouch < 700) return;
-    playMove(button.dataset.direction, pushMode);
+    if (!event.detail) playMove(direction);
   });
 }
-$('push-mode').addEventListener('click', () => {
-  pushMode = !pushMode;
-  $('push-mode').setAttribute('aria-pressed', pushMode);
-  notify(pushMode ? '推毫米模式已开启 · 滑动或按方向按钮推动' : '');
-});
 
 document.addEventListener('keydown', event => {
   if ($('guide').open || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -1606,7 +1676,7 @@ document.addEventListener('keydown', event => {
   const direction = LETTER_KEYS[event.key] || LETTER_KEYS[key];
   if (direction) {
     event.preventDefault();
-    playMove(direction, event.shiftKey);
+    if (!event.repeat) holdDirection(direction, event.code || key, event.shiftKey);
     return;
   }
   const digit = /^Digit[1-6]$/.test(event.code) ? event.code.slice(-1) : key;
@@ -1617,7 +1687,12 @@ document.addEventListener('keydown', event => {
   }
 });
 
-document.addEventListener('visibilitychange', refreshBoard);
+document.addEventListener('keyup', event => stopDirection(event.code || event.key.toLowerCase(), true));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopDirection();
+  refreshBoard();
+});
+window.addEventListener('blur', () => stopDirection());
 reducedMotion.addEventListener('change', refreshBoard);
 window.addEventListener('resize', refreshBoard);
 syncSound();
