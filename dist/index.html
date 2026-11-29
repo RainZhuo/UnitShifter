@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c111a">
+<meta name="description" content="Unit Shift（单位魔方），用六种单位改变箱子的物理性质，解开五关推箱子谜题。">
+<title>Unit Shift · 单位魔方</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0c111a;
+    --panel: #121a26;
+    --inset: #0e1520;
+    --line: #263548;
+    --text: #ecf2fb;
+    --muted: #9aadc3;
+    --dim: #7890aa;
+    --accent: #6be6e2;
+    --display: "Arial Black", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-family: Inter, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-width: 300px;
+    min-height: 100vh;
+    color: var(--text);
+    background:
+      radial-gradient(ellipse at 53% -26%, #1b304b 0%, transparent 53%),
+      repeating-linear-gradient(0deg, #7faad306 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(90deg, #7faad306 0 1px, transparent 1px 32px),
+      var(--page);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  button:disabled { cursor: default; }
+  .wrap { width: min(1240px, calc(100% - 64px)); margin-inline: auto; }
+  .bar { background: #0d1420df; border-bottom: 1px solid #233247; }
+  .bar-inner { min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+  .brand, .levels, .level-buttons { display: flex; align-items: center; }
+  .brand { gap: 13px; white-space: nowrap; }
+  .brand-mark {
+    width: 37px; height: 37px; display: grid; grid-template: repeat(2, 7px) / repeat(2, 7px);
+    place-content: center; gap: 3px; border-radius: 9px; border: 1px solid #327274;
+    background: #142c36; transform: rotate(-8deg);
+  }
+  .brand-mark i { background: #3c858c; border-radius: 1px; }
+  .brand-mark i:nth-child(2) { background: var(--accent); transform: translate(2px, -2px); }
+  .brand-mark i:nth-child(3) { background: #234851; }
+  .brand-mark i:nth-child(4) { background: #68bac4; }
+  .brand-name { font: 900 23px/1 var(--display); lettering-spacing: -.05em; letter-spacing: -.065em; }
+  .brand-name span { color: var(--accent); }
+  .brand-cn { border-left: 1px solid var(--line); padding-left: 13px; font-size: 13px; color: var(--muted); }
+  .levels { gap: 12px; }
+  .level-buttons { gap: 5px; }
+  .mini-label { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .level-button, .tool-button, .subtle-button, .pad button {
+    border: 1px solid var(--line); background: #172230; border-radius: 7px;
+    transition: border-color .15s, background .15s;
+  }
+  .level-button { position: relative; width: 36px; height: 34px; color: var(--muted); font: 700 13px var(--mono); }
+  .level-button[aria-current="step"] { color: var(--accent); background: #17333d; border-color: #467e86; }
+  .level-button[data-won="true"]::after {
+    content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px;
+    background: var(--accent); border-radius: 50%;
+  }
+  button:not(:disabled):hover { border-color: #5ca7b5; }
+  main { padding-block: 32px 28px; }
+  .heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+  .section-id { display: flex; align-items: center; gap: 8px; color: var(--accent); font: 700 13px var(--mono); letter-spacing: .11em; }
+  .section-id::before { content: ''; width: 15px; height: 2px; background: currentColor; }
+  h1, h2, p { margin: 0; }
+  h1 { margin-top: 8px; font-size: clamp(28px, 4vw, 40px); line-height: 1.2; letter-spacing: -.052em; }
+  .goal { margin-top: 8px; font-size: 15px; color: var(--muted); line-height: 1.6; }
+  .actions { display: flex; gap: 8px; padding-bottom: 2px; }
+  .tool-button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; white-space: nowrap; font-size: 14px; }
+  .tool-button:disabled { opacity: .47; }
+  .tool-icon { color: var(--accent); font-size: 20px; line-height: 1; }
+  kbd {
+    display: inline-grid; min-width: 21px; min-height: 22px; padding-inline: 4px; place-items: center;
+    border: 1px solid #3a4a60; border-bottom-width: 2px; border-radius: 4px;
+    color: #c9d8e9; background: #14202e; font: 700 11px var(--mono);
+  }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 16px; align-items: start; }
+  .play-area, .sidebar { min-width: 0; display: grid; gap: 14px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .board-panel { overflow: hidden; }
+  .panel-top, .board-status, .units-heading {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .panel-top { min-height: 43px; padding: 8px 15px; border-bottom: 1px solid var(--line); }
+  .panel-top h2, .units-heading h2, .sidebar h2 { font-size: 15px; font-weight: 750; }
+  .panel-top h2 { display: flex; align-items: center; gap: 8px; }
+  .grid-icon {
+    width: 13px; height: 13px; border: 1px solid var(--accent); border-radius: 2px; opacity: .9;
+    background: linear-gradient(90deg, transparent 45%, var(--accent) 45% 55%, transparent 55%),
+                linear-gradient(transparent 45%, var(--accent) 45% 55%, transparent 55%);
+  }
+  .move-count { font: 13px var(--mono); color: var(--muted); }
+  .move-count strong { margin-left: 5px; color: var(--text); font-size: 15px; }
+  .stage {
+    display: grid; place-items: center; background:
+      radial-gradient(ellipse at center, #192636, transparent 77%), var(--inset);
+    padding: 14px 16px;
+  }
+  canvas { display: block; width: min(100%, 715px); height: auto; aspect-ratio: 13 / 8; border-radius: 6px; }
+  .board-status { min-height: 42px; background: #111a27; border-top: 1px solid var(--line); padding: 8px 15px; }
+  .feedback { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .feedback::before { content: ''; flex: 0 0 6px; height: 6px; background: #61768d; border-radius: 50%; }
+  .feedback[data-ready="true"] { color: #a6eeeb; }
+  .feedback[data-ready="true"]::before { background: var(--accent); box-shadow: 0 0 8px #6be6e2a0; }
+  .tab-hint { display: flex; align-items: center; gap: 6px; }
+  .tab-hint[hidden] { display: none; }
+
+  .units { padding: 12px 14px 14px; }
+  .units-heading { margin-bottom: 10px; }
+  .skills { display: grid; grid-template-columns: repeat(var(--skill-count, 2), minmax(0, 1fr)); gap: 8px; }
+  .skill {
+    --unit: #b3c7df; --spectrum: 207; min-height: 56px; min-width: 0;
+    display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px;
+    align-items: center; text-align: left; padding: 7px 9px;
+    border: 1px solid hsl(var(--spectrum) 34% 32%); border-radius: 8px;
+    background: linear-gradient(135deg, hsl(var(--spectrum) 30% 21%), #151f2d);
+  }
+  .skill:hover:not(:disabled), .skill:focus-visible { border-color: var(--unit); }
+  .skill:disabled { filter: grayscale(.9); opacity: .45; }
+  .skill-name { display: flex; gap: 5px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
+  .skill-name b { color: var(--unit); font: 800 18px var(--mono); }
+  .skill-name small { color: var(--text); font-size: 12px; }
+  .charge { color: var(--unit); background: #0c1421a0; border-radius: 4px; padding: 4px 5px; font: 700 12px var(--mono); white-space: nowrap; }
+  .skill-rule { color: var(--muted); display: block; margin-top: 2px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .sidebar .panel { padding: 15px; }
+  .sidebar h2 { display: flex; align-items: center; gap: 8px; }
+  .side-icon { color: var(--accent); font: 800 16px var(--mono); }
+  .tasks { display: grid; gap: 7px; margin: 12px 0 0; }
+  .task { display: flex; align-items: center; gap: 9px; padding: 8px 9px; background: #0f1722; border: 1px solid #223146; border-radius: 7px; font-size: 13px; min-height: 34px; }
+  .check { width: 15px; height: 15px; flex: 0 0 15px; display: grid; place-items: center; color: transparent; font-size: 10px; border-radius: 4px; border: 1px solid #4a6178; }
+  .task[data-done="true"] .check { background: var(--accent); color: #13252f; border-color: var(--accent); font-weight: 900; }
+  .map-key { display: grid; gap: 8px; margin: 12px 0 0; }
+  .feature { display: grid; grid-template-columns: 29px 1fr; gap: 9px; align-items: center; }
+  .feature-icon {
+    width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--feature) 48%, #243448);
+    border-radius: 5px; background: color-mix(in srgb, var(--feature) 13%, #121a26); color: var(--feature);
+    font: 800 16px var(--mono);
+  }
+  .feature-name { font-size: 13px; font-weight: 650; }
+  .feature-detail { color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .controls { display: grid; gap: 7px; margin: 11px 0 0; }
+  .control-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .keys { display: flex; align-items: center; gap: 3px; color: var(--dim); }
+  .subtle-button { width: 100%; margin-top: 10px; padding: 7px; color: #b7d3e8; font-size: 13px; }
+  .hint { margin-top: 9px; color: #c0d5e8; font-size: 13px; line-height: 1.65; }
+  .hint[hidden], .control-line[hidden], .pad[hidden] { display: none; }
+  .pad { display: none; grid-template-columns: repeat(4, 1fr) minmax(64px, 1.4fr); gap: 5px; margin-top: 10px; }
+  .pad button { padding: 8px 2px; min-height: 40px; }
+  .pad button[aria-pressed="true"] { color: var(--accent); border-color: #5698a3; background: #1a3640; }
+
+  dialog {
+    width: min(420px, calc(100% - 32px)); text-align: center; padding: 28px;
+    border-radius: 14px; background: #142130; border: 1px solid #48818b; color: var(--text);
+    box-shadow: 0 20px 100px #000a;
+  }
+  dialog::backdrop { background: #080d17c9; backdrop-filter: blur(4px); }
+  .win-symbol {
+    display: grid; place-items: center; margin: 0 auto 12px; width: 46px; height: 46px;
+    font: 800 25px var(--mono); color: var(--accent); border: 1px solid #45818b;
+    border-radius: 12px; background: #1c4149;
+  }
+  dialog h2 { font-size: 24px; }
+  dialog p { color: var(--muted); margin: 8px 0 18px; font-size: 15px; }
+  .next { padding: 9px 18px; border: 1px solid #6be6e2; color: #0d242a; border-radius: 7px; font-weight: 800; background: var(--accent); }
+  .review { display: block; margin: 8px auto 0; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 7px; padding: 5px 12px; font-size: 14px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  @media (min-width: 961px) and (max-height: 850px) {
+    main { padding-top: 22px; }
+    .heading { margin-bottom: 16px; }
+    canvas { width: min(100%, 645px); }
+  }
+  @media (max-width: 960px) {
+    .wrap { width: min(790px, calc(100% - 36px)); }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+    .sidebar .panel { padding: 12px; }
+  }
+  @media (max-width: 610px) {
+    .wrap { width: calc(100% - 24px); }
+    .bar-inner { gap: 8px; min-height: 58px; }
+    .brand { gap: 7px; }
+    .brand-mark { width: 27px; height: 27px; }
+    .brand-name { font-size: 17px; }
+    .brand-cn, .levels > .mini-label { display: none; }
+    .level-buttons { gap: 3px; }
+    .level-button { width: 27px; height: 29px; font-size: 11px; }
+    main { padding-top: 20px; }
+    .heading { align-items: start; margin-bottom: 14px; gap: 4px; }
+    h1 { font-size: 26px; }
+    .goal { font-size: 13px; }
+    .actions { margin-top: 17px; gap: 4px; }
+    .tool-button { padding: 6px; gap: 3px; font-size: 12px; }
+    .tool-button kbd { display: none; }
+    .tool-icon { font-size: 15px; }
+    .stage { padding: 7px; }
+    .panel-top, .board-status { padding-inline: 9px; }
+    .tab-hint { font-size: 11px; }
+    .units { padding: 10px; }
+    .units-heading { gap: 4px; }
+    .units-heading .mini-label { font-size: 11px; }
+    .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .skill-rule { display: none; }
+    .skill { padding: 5px; gap: 5px; grid-template-columns: 21px minmax(0, 1fr) auto; }
+    .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .controls-panel { grid-column: 1 / -1; }
+  }
+  @media (pointer: coarse), (max-width: 720px) { .pad { display: grid; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <div class="brand" aria-label="Unit Shift 单位魔方">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="brand-name">UNIT<span> SHIFT</span></span>
+        <span class="brand-cn">单位魔方</span>
+      </div>
+      <nav class="levels" aria-label="关卡选择">
+        <span class="mini-label">选择关卡</span>
+        <div class="level-buttons" id="level-buttons"></div>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="heading" aria-labelledby="level-name">
+      <div>
+        <div class="section-id" id="level-number"></div>
+        <h1 id="level-name"></h1>
+        <p class="goal" id="goal"></p>
+      </div>
+      <div class="actions">
+        <button class="tool-button" id="undo" type="button" aria-keyshortcuts="Z"><span class="tool-icon" aria-hidden="true">↶</span>撤销 <kbd>Z</kbd></button>
+        <button class="tool-button" id="reset" type="button" aria-keyshortcuts="R"><span class="tool-icon" aria-hidden="true">⟳</span>重置 <kbd>R</kbd></button>
+      </div>
+    </section>
+    <div class="layout">
+      <div class="play-area">
+        <section class="panel board-panel" aria-labelledby="board-title">
+          <div class="panel-top">
+            <h2 id="board-title"><span class="grid-icon" aria-hidden="true"></span>操作区</h2>
+            <span class="move-count">步数 <strong id="turns">00</strong></span>
+          </div>
+          <div class="stage">
+            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="goal feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
+          </div>
+          <div class="board-status">
+            <p class="feedback" id="feedback" role="status"></p>
+            <span class="mini-label tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> 切换目标</span>
+          </div>
+        </section>
+        <section class="panel units" aria-labelledby="units-title">
+          <div class="units-heading">
+            <h2 id="units-title">单位转换</h2>
+            <span class="mini-label" id="unit-caption">靠近箱子后选择单位</span>
+          </div>
+          <div class="skills" id="skills"></div>
+          <div class="pad" aria-label="触屏移动">
+            <button type="button" data-direction="left" aria-label="向左">←</button>
+            <button type="button" data-direction="up" aria-label="向上">↑</button>
+            <button type="button" data-direction="down" aria-label="向下">↓</button>
+            <button type="button" data-direction="right" aria-label="向右">→</button>
+            <button type="button" id="push-mode" aria-pressed="false" hidden>推毫米</button>
+          </div>
+        </section>
+      </div>
+      <aside class="sidebar" aria-label="关卡信息">
+        <section class="panel">
+          <h2><span class="side-icon" aria-hidden="true">⊙</span>关卡任务</h2>
+          <div class="tasks" id="tasks"></div>
+          <button type="button" class="subtle-button" id="hint-button" aria-expanded="false" aria-controls="hint">查看提示</button>
+          <p class="hint" id="hint" hidden></p>
+        </section>
+        <section class="panel">
+          <h2><span class="side-icon" aria-hidden="true">▦</span>场地识别</h2>
+          <div class="map-key" id="map-key"></div>
+        </section>
+        <section class="panel controls-panel">
+          <h2><span class="side-icon" aria-hidden="true">⌘</span>键盘控制</h2>
+          <div class="controls">
+            <div class="control-line"><span>移动 / 推箱</span><span class="keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span></div>
+            <div class="control-line"><span>选择单位</span><span class="keys"><kbd>1</kbd>–<kbd>6</kbd></span></div>
+            <div class="control-line"><span>切换相邻箱子</span><span class="keys"><kbd>Tab</kbd></span></div>
+            <div class="control-line" id="mm-control"><span>推毫米箱</span><span class="keys"><kbd>Shift</kbd> + <kbd>方向</kbd></span></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="win" aria-labelledby="win-title">
+    <div class="win-symbol" aria-hidden="true">✓</div>
+    <h2 id="win-title"></h2>
+    <p id="win-detail"></p>
+    <button type="button" class="next" id="next"></button>
+    <button type="button" class="review" id="review">返回棋盘</button>
+  </dialog>
+<script>
+'use strict';
+
+const UNITS = {
+  kg: { name: '千克', color: '#b2c8df', hue: 208, edge: '#6885a0', fill: '#334d69', short: '普通推箱', rule: '每次推动一个箱子，可压普通压力板。' },
+  t: { name: '吨', color: '#ffaf98', hue: 12, edge: '#d6806f', fill: '#643d43', short: '重压与破碎', rule: '无法推动，可压住重型压力板，或压碎脆弱地板。' },
+  mm: { name: '毫米', color: '#ebdaff', hue: 266, edge: '#a991ec', fill: '#53477c', short: '可跨越、穿栅栏', rule: '直接跨越。按住 Shift 再移动可推过栅栏，无法触发压力板。' },
+  cm: { name: '厘米', color: '#f7dc90', hue: 44, edge: '#d6b45d', fill: '#69583a', short: '双箱连推、遇水成桥', rule: '可一次推动两个相连的厘米箱，推入水格后成为浮桥。' },
+  L: { name: '升', color: '#a4e5ff', hue: 194, edge: '#4cbbeb', fill: '#163b53', short: '涉水、灭火、导电', rule: '化为可以涉过的水格，熄灭自身及相邻火焰，并传导电力。' },
+  v: { name: '伏特', color: '#e1fc9d', hue: 80, edge: '#a8d568', fill: '#425d40', short: '供电并打开电动门', rule: '可推动。自身或连通的水域与电源接口相邻时，打开电动门。' }
+};
+
+const FEATURES = {
+  '@': ['◆', '#75e9e4', '玩家', '移动到箱子相邻的格子施法'],
+  H: ['⊙', '#ff9c88', '重型压力板', '需要 100t 压住'],
+  P: ['⊙', '#b4c7dd', '普通压力板', '可用 100kg 压住'],
+  F: ['▥', '#ad9fe7', '铁栅栏', '仅 100mm 箱子可穿过'],
+  S: ['╳', '#f4b879', '脆弱地板', '100t 压碎后接通机械门'],
+  Q: ['ϟ', '#d7ed90', '电源接口', '相邻的带电物体可接通'],
+  '!': ['△', '#ffa37b', '火焰', '100L 可熄灭自身及相邻火焰'],
+  L: ['≈', '#82d8fa', '水格 / 浮桥', '100cm 推入水格后成为浮桥'],
+  E: ['↗', '#77e8d1', '出口', '完成任务后走进出口']
+};
+
+const LEVELS = [
+  {
+    name: '重压与让路', goal: '缩小挡路箱，压住红色压力板，再走进出口。',
+    stock: { t: 1, mm: 1 }, key: ['@', 'H', 'E'],
+    hint: '把通道里第一个箱子缩成毫米箱并跨过去。有了推箱空间，先把第二个箱子推到红色压力板上，再变成吨箱。',
+    tasks: [['缩小挡路箱', 'small'], ['压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
+    map: [
+      '#############',
+      '#...#....#..#',
+      '#..##.....#.#',
+      '#.@BB...HrE.#',
+      '#..##....#..#',
+      '#...#....#..#',
+      '#...#....#..#',
+      '#############'
+    ]
+  },
+  {
+    name: '栅栏与复原', goal: '让毫米箱越过铁栅栏，再复原为千克箱压住开关。',
+    stock: { mm: 1, kg: 1 }, key: ['F', 'P', 'E'],
+    hint: '按住 Shift 向右推毫米箱，直到它停在栅栏后的灰色压力板上。从左上方通道绕过去，在另一侧将它复原。',
+    tasks: [['送箱子越过栅栏', 'across'], ['压住普通压力板', 'normal'], ['抵达出口', 'exit']],
+    map: [
+      '#############',
+      '#........#..#',
+      '#.####.#.#..#',
+      '#@.B.FP..dE.#',
+      '#..###...#..#',
+      '#..#.....#..#',
+      '#..#.....#..#',
+      '#############'
+    ]
+  },
+  {
+    name: '水电联动', goal: '用两格连通的水把电送到远处的接口。',
+    stock: { L: 2, v: 1 }, key: ['Q', '!', 'E'],
+    hint: '让三个箱子在接口左侧的横向通道排成一排。靠近接口的两个变成水，最外侧变为伏特箱。箱子可以先推到火焰上，再变成水灭火。',
+    relay: 2,
+    tasks: [['铺设两格导电水路', 'relay'], ['接通电源接口', 'power'], ['抵达出口', 'exit']],
+    map: [
+      '#############',
+      '#.......##..#',
+      '#....B.B##..#',
+      '#.@....!Q#..#',
+      '#.....B.##..#',
+      '#........DE.#',
+      '#........#..#',
+      '#############'
+    ]
+  },
+  {
+    name: '轻重配合', goal: '连推厘米箱搭出浮桥，再用吨箱打开出口。',
+    stock: { cm: 2, L: 1, t: 1 }, key: ['L', 'H', 'E'],
+    hint: '从上方绕行，先在成排箱子的右端布置一格水，再把左边两个箱子变成厘米箱。从左往右连推，使前方箱子浮在水上。',
+    needsBridge: true,
+    tasks: [['搭成浮桥', 'bridge'], ['压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
+    map: [
+      '#############',
+      '#......#.#..#',
+      '#...#..#.#..#',
+      '#@.BB.B..rE.#',
+      '#..###.#H#..#',
+      '#...#..#B#..#',
+      '#...#....#..#',
+      '#############'
+    ]
+  },
+  {
+    name: '综合挑战', goal: '越过堵点、压碎地板，并用水路为最后一道门供电。',
+    stock: { mm: 1, L: 2, v: 1, t: 1 }, key: ['S', 'Q', '!', 'E'],
+    hint: '先缩小左边挡路的箱子。第二个箱子只有到达脆弱地板后才变成吨箱。进入右舱后，把三个箱子排到接口正下方，从上到下变成水、水、伏特。',
+    relay: 2,
+    tasks: [['压碎地板，开启机械门', 'broken'], ['用水灭火并接通水路', 'relay'], ['接通电源接口', 'power'], ['抵达出口', 'exit']],
+    map: [
+      '#############',
+      '#..#...###Q##',
+      '#..#...#.B!.#',
+      '#@.BB.SG.B..#',
+      '#..#...#.B.##',
+      '#..#...#..DE#',
+      '#..#...#..###',
+      '#############'
+    ]
+  }
+];
+
+const DIRECTIONS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
+const STEPS = Object.values(DIRECTIONS);
+const LETTER_KEYS = {
+  ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down', ArrowLeft: 'left',
+  w: 'up', d: 'right', s: 'down', a: 'left'
+};
+const WIDTH = 13;
+const HEIGHT = 8;
+const indexAt = (x, y) => y * WIDTH + x;
+const xAt = cell => cell % WIDTH;
+const yAt = cell => Math.floor(cell / WIDTH);
+const offset = (cell, [dx, dy]) => {
+  const x = xAt(cell) + dx;
+  const y = yAt(cell) + dy;
+  return x >= 0 && x < WIDTH && y >= 0 && y < HEIGHT ? indexAt(x, y) : -1;
+};
+const neighbors = cell => STEPS.map(step => offset(cell, step)).filter(next => next >= 0);
+const adjacent = (a, b) => Math.abs(xAt(a) - xAt(b)) + Math.abs(yAt(a) - yAt(b)) === 1;
+const isSolid = box => box && !['mm', 'L'].includes(box.unit) && !box.bridge;
+
+function createState(level) {
+  const tiles = level.map.join('').split('');
+  const boxes = [];
+  let player = 0;
+  for (const [cell, tile] of tiles.entries()) {
+    if (tile === '@') player = cell;
+    if (tile === 'B') boxes.push({ id: boxes.length, cell, unit: 'kg', bridge: false });
+    if (tile === '@' || tile === 'B') tiles[cell] = '.';
+  }
+  return { tiles, boxes, player, stock: { ...level.stock }, target: null, facing: 'right', turns: 0 };
+}
+
+function boxAt(state, cell) {
+  return state.boxes.find(box => box.cell === cell && box.unit !== 'L')
+    ?? state.boxes.find(box => box.cell === cell);
+}
+
+function selectable(state) {
+  return neighbors(state.player).map(cell => boxAt(state, cell)).filter(Boolean);
+}
+
+function syncTarget(state) {
+  const candidates = selectable(state);
+  if (!candidates.some(box => box.id === state.target)) state.target = candidates[0]?.id ?? null;
+}
+
+function mechanisms(state) {
+  const water = new Set(state.boxes.filter(box => box.unit === 'L').map(box => box.cell));
+  const energized = new Set();
+  const relayAt = new Map();
+  for (const box of state.boxes) {
+    if (box.unit !== 'v') continue;
+    energized.add(box.cell);
+    const seen = new Set();
+    for (const first of neighbors(box.cell)) {
+      if (!water.has(first) || seen.has(first)) continue;
+      const connected = [first];
+      seen.add(first);
+      for (let i = 0; i < connected.length; i++) {
+        for (const next of neighbors(connected[i])) {
+          if (!water.has(next) || seen.has(next)) continue;
+          seen.add(next);
+          connected.push(next);
+        }
+      }
+      for (const cell of connected) {
+        energized.add(cell);
+        relayAt.set(cell, connected.length);
+      }
+    }
+  }
+  const heavy = new Set();
+  const normal = new Set();
+  const power = new Set();
+  let relay = 0;
+  for (const [cell, tile] of state.tiles.entries()) {
+    const box = boxAt(state, cell);
+    if (tile === 'H' && box?.unit === 't') heavy.add(cell);
+    if (tile === 'P' && isSolid(box)) normal.add(cell);
+    if (tile === 'Q' && neighbors(cell).some(next => energized.has(next))) {
+      power.add(cell);
+      relay = Math.max(relay, ...neighbors(cell).map(next => relayAt.get(next) ?? 0));
+    }
+  }
+  return { water, energized, heavy, normal, power, relay, broken: state.tiles.includes('s') };
+}
+
+function doorOpen(tile, devices) {
+  switch (tile) {
+    case 'r': return devices.heavy.size > 0;
+    case 'd': return devices.normal.size > 0;
+    case 'D': return devices.power.size > 0;
+    case 'G': return devices.broken;
+    default: return true;
+  }
+}
+
+function canEnter(state, cell, devices) {
+  const tile = state.tiles[cell];
+  return !!tile && !['#', 'F', '!', 'Q'].includes(tile) && doorOpen(tile, devices);
+}
+
+function canPlace(state, box, cell, devices) {
+  const tile = state.tiles[cell];
+  const occupant = boxAt(state, cell);
+  return !!tile && tile !== '#' && tile !== 'Q'
+    && (tile !== 'F' || box.unit === 'mm') && doorOpen(tile, devices)
+    && (!occupant || occupant.unit === 'L');
+}
+
+function copyState(state) {
+  return { ...state, tiles: [...state.tiles], boxes: state.boxes.map(box => ({ ...box })), stock: { ...state.stock } };
+}
+
+function placeBox(state, box, cell, devices) {
+  if (devices.water.has(cell) && box.unit !== 'cm') {
+    state.boxes = state.boxes.filter(item => item.id !== box.id);
+    return;
+  }
+  box.cell = cell;
+  box.bridge = devices.water.has(cell);
+}
+
+function move(state, direction, pushSmall) {
+  const step = DIRECTIONS[direction];
+  const next = offset(state.player, step);
+  const devices = mechanisms(state);
+  const tile = state.tiles[next];
+  const box = boxAt(state, next);
+  const walkable = canEnter(state, next, devices);
+  if (!walkable && !(tile === 'F' && box?.unit === 'mm' && pushSmall)) return null;
+
+  const result = copyState(state);
+  if (isSolid(box) || (box?.unit === 'mm' && pushSmall)) {
+    if (box.unit === 't') return null;
+    const end = offset(next, step);
+    const second = boxAt(state, end);
+    if (box.unit === 'cm' && second?.unit === 'cm' && !second.bridge) {
+      const final = offset(end, step);
+      if (!canPlace(state, second, final, devices)) return null;
+      placeBox(result, result.boxes.find(item => item.id === second.id), final, devices);
+      placeBox(result, result.boxes.find(item => item.id === box.id), end, devices);
+    } else {
+      if (!canPlace(state, box, end, devices)) return null;
+      placeBox(result, result.boxes.find(item => item.id === box.id), end, devices);
+    }
+  }
+  if (walkable) result.player = next;
+  result.facing = direction;
+  result.turns++;
+  syncTarget(result);
+  return result;
+}
+
+function cast(state, unit) {
+  const target = selectable(state).find(box => box.id === state.target);
+  if (!target || !state.stock[unit] || target.unit === unit) return null;
+  if (state.tiles[target.cell] === 'F' && unit !== 'mm') return null;
+  const result = copyState(state);
+  const box = result.boxes.find(item => item.id === target.id);
+  const supportsBridge = result.boxes.some(item => item.cell === box.cell && item.unit === 'L' && item.id !== box.id);
+  box.unit = unit;
+  box.bridge = false;
+  result.stock[unit]--;
+  result.turns++;
+  if (supportsBridge || (unit === 't' && result.tiles[box.cell] === 'S')) {
+    if (unit === 't' && result.tiles[box.cell] === 'S') result.tiles[box.cell] = 's';
+    result.boxes = result.boxes.filter(item => item.id !== box.id);
+  }
+  if (unit === 'L') {
+    for (const cell of [box.cell, ...neighbors(box.cell)]) {
+      if (result.tiles[cell] === '!') result.tiles[cell] = 'f';
+    }
+  }
+  syncTarget(result);
+  return result;
+}
+
+function cleared(level, state, devices = mechanisms(state)) {
+  return state.tiles[state.player] === 'E'
+    && (!level.relay || devices.relay >= level.relay)
+    && (!level.needsBridge || state.boxes.some(box => box.bridge));
+}
+
+const $ = id => document.getElementById(id);
+const canvas = $('board');
+const ctx = canvas.getContext('2d');
+const CELL = 64;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const DOORS = 'rdDG';
+
+function poly(points, fill, stroke, width = 1) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+}
+
+function rounded(x, y, w, h, radius, fill, stroke, width = 1) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+}
+
+function line(points, color, width = 1) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+function dot(x, y, radius, color) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function bolt(x, y, color) {
+  poly([[x + 2, y - 9], [x - 7, y + 1], [x - 1, y + 1], [x - 3, y + 9],
+        [x + 8, y - 3], [x + 1, y - 3]], color);
+}
+
+function drawDoor(open, color) {
+  const edge = open ? '#72e1d0' : color;
+  rounded(6, 8, 52, 48, 5, open ? '#152c35' : '#191e2d', edge, 1.5);
+  for (const x of [9, 48]) rounded(x, 10, 7, 44, 2, edge);
+  if (open) {
+    line([[20, 32], [44, 32]], '#72e1d047', 2);
+    line([[40, 26], [46, 32], [40, 38]], '#72e1d087', 2);
+  } else {
+    rounded(18, 13, 28, 38, 3, color + '29', color + '77');
+    for (const y of [19, 30, 41]) line([[20, y + 5], [44, y - 2]], color + '99', 2.5);
+    dot(32, 11, 2, '#f7c991');
+  }
+}
+
+function drawTile(tile, cell, devices, time) {
+  const x = xAt(cell), y = yAt(cell);
+  const even = (x + y) % 2 === 0;
+  if (tile === '#') {
+    ctx.fillStyle = even ? '#26374b' : '#253449';
+    ctx.fillRect(0, 0, CELL, CELL);
+    rounded(1.5, 1.5, 61, 61, 3, null, '#384d655f');
+    line([[3, 57], [3, 4], [56, 4]], '#4a607959');
+    line([[6, 60], [60, 60], [60, 6]], '#0d172797', 2);
+    for (const [a, b] of [[8, 8], [56, 56]]) dot(a, b, 1.5, '#52677e9c');
+    if ((x * 7 + y * 5) % 7 === 2) {
+      for (const py of [21, 27, 33, 39]) line([[23, py], [41, py]], '#192739', 2);
+    }
+    return;
+  }
+
+  ctx.fillStyle = even ? '#172637' : '#1a293b';
+  ctx.fillRect(0, 0, CELL, CELL);
+  ctx.strokeStyle = '#32455c8c';
+  ctx.strokeRect(.5, .5, 63, 63);
+  line([[6, 10], [6, 6], [10, 6]], '#6279943a');
+  line([[54, 58], [58, 58], [58, 54]], '#6279943a');
+
+  if ('HP'.includes(tile)) {
+    const active = devices.heavy.has(cell) || devices.normal.has(cell);
+    const color = tile === 'H' ? '#f39585' : '#b2c4d9';
+    ctx.save();
+    if (active) { ctx.shadowColor = color; ctx.shadowBlur = 11; }
+    rounded(7, 7, 50, 50, 6, color + (active ? '55' : '25'), color, 1.5);
+    ctx.restore();
+    rounded(13, 13, 38, 38, 4, null, color + '69');
+    for (const x of [11, 53]) for (const y of [11, 53]) dot(x, y, 1.7, color);
+    line([[23, 26], [32, 35], [41, 26]], color, 2);
+    line([[23, 33], [32, 42], [41, 33]], color, 2);
+  } else if (DOORS.includes(tile)) {
+    drawDoor(doorOpen(tile, devices), { r: '#dd867b', d: '#9aacbd', D: '#b2d775', G: '#f2b376' }[tile]);
+  } else if (tile === 'E') {
+    ctx.save();
+    ctx.shadowColor = '#60e4d4';
+    ctx.shadowBlur = 9;
+    rounded(8, 8, 48, 48, 6, '#174941', '#64e7d3', 1.5);
+    ctx.restore();
+    rounded(13, 13, 38, 38, 4, '#1c3d3e', '#54b7ac');
+    line([[23, 35], [39, 23], [39, 33]], '#a1f6e4', 2.6);
+    line([[30, 23], [39, 23]], '#a1f6e4', 2.6);
+    line([[24, 28], [24, 42], [41, 42], [41, 38]], '#76c9be', 1.5);
+  } else if (tile === 'F') {
+    rounded(7, 4, 50, 56, 4, '#25233a', '#a195c9', 1.5);
+    for (const x of [13, 22, 32, 42, 51]) line([[x, 8], [x, 56]], '#b7a7d9', 2);
+    for (const y of [19, 45]) line([[9, y], [55, y]], '#71698f', 3);
+  } else if (tile === 'Q') {
+    const on = devices.power.has(cell);
+    const color = on ? '#e5fc9d' : '#a8bd76';
+    rounded(6, 7, 52, 50, 6, '#293c36', color, 1.5);
+    rounded(13, 14, 38, 36, 4, '#1a2928', color + '70');
+    dot(32, 32, 12, '#6889475a');
+    bolt(31, 32, color);
+    for (const y of [12, 52]) dot(52, y, 2, color);
+  } else if (tile === 'S' || tile === 's') {
+    const broken = tile === 's';
+    rounded(5, 6, 54, 52, 4, broken ? '#212b36' : '#42382f', broken ? '#5b6975' : '#db9e69');
+    line([[13, 8], [25, 20], [21, 29], [38, 31], [35, 45], [51, 55]], broken ? '#718797' : '#f1bc86', 2);
+    line([[38, 31], [50, 25], [51, 16]], broken ? '#718797' : '#f1bc86', 1.5);
+    line([[21, 29], [13, 38], [9, 37]], broken ? '#718797' : '#f1bc86', 1.5);
+  } else if (tile === '!') {
+    rounded(7, 7, 50, 50, 5, '#4e2b27', '#a65945');
+    const shift = Math.sin(time * 5) * 3;
+    poly([[18, 46], [14, 34], [22, 28], [24, 36], [33 + shift, 16], [42, 26], [40, 34], [48, 28], [49, 43], [42, 49], [24, 49]], '#f98c60');
+    poly([[25, 46], [25, 38], [31, 43], [35, 30], [42, 42], [38, 48]], '#ffe299');
+  } else if (tile === 'f') {
+    for (const [x, y, size] of [[21, 44, 2], [26, 25, 3], [42, 39, 2], [36, 49, 2]]) {
+      dot(x, y, size, '#9aacb180');
+    }
+  }
+}
+
+function drawConnections(devices) {
+  for (const cell of devices.energized) {
+    for (const step of STEPS) {
+      const next = offset(cell, step);
+      if (!(devices.water.has(next) && devices.energized.has(next)) && !devices.power.has(next)) continue;
+      const x = xAt(cell) * CELL + 32;
+      const y = yAt(cell) * CELL + 32;
+      line([[x, y], [x + CELL * step[0], y + CELL * step[1]]], '#acffb280', 4);
+      line([[x, y], [x + CELL * step[0], y + CELL * step[1]]], '#d8fba7', 1.4);
+    }
+  }
+}
+
+function drawWater(live, time) {
+  rounded(3, 4, 58, 56, 10, live ? '#164857' : '#163c57', live ? '#acedd8' : '#61b7e4', live ? 1.8 : 1.2);
+  for (const [i, y] of [14, 25, 38, 49].entries()) {
+    ctx.beginPath();
+    ctx.moveTo(8, y);
+    ctx.bezierCurveTo(24, y - 9 + 3 * Math.sin(time * 3 + i), 39, y + 9, 56, y - 1);
+    ctx.strokeStyle = live ? '#99fbd890' : '#62c3ea67';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+  }
+  rounded(9, 20, 46, 24, 5, '#102737db');
+  if (live) bolt(52, 12, '#e5fc9d');
+}
+
+function drawBox(box, devices, time, selected) {
+  const unit = UNITS[box.unit];
+  const small = box.unit === 'mm';
+  const live = devices.energized.has(box.cell);
+  if (box.unit === 'L') {
+    drawWater(live, time);
+  } else if (box.bridge) {
+    rounded(4, 15, 56, 34, 5, '#594d37', '#dec367', 1.6);
+    for (const x of [12, 20, 43, 51]) line([[x, 17], [x, 47]], '#dbbc6a70', 2);
+    for (const x of [8, 56]) line([[x, 20], [x, 44]], '#f7dc90', 2);
+  } else {
+    const size = { kg: 51, t: 56, mm: 32, cm: 45, v: 49 }[box.unit];
+    const x = (CELL - size) / 2;
+    const face = ctx.createLinearGradient(0, x, 0, x + size);
+    face.addColorStop(0, unit.fill);
+    face.addColorStop(1, '#182331');
+    rounded(x + 1, x + 4, size, size, 6, '#070e17a0');
+    rounded(x, x, size, size, 6, face, unit.edge, 1.65);
+    if (!small) {
+      rounded(x + 4, x + 4, size - 8, size - 8, 3, null, unit.edge + '77');
+      for (const a of [x + 6, x + size - 6]) {
+        for (const b of [x + 6, x + size - 6]) dot(a, b, 1.65, unit.edge);
+      }
+    }
+    if (box.unit === 't') {
+      for (const y of [13, 51]) line([[13, y], [51, y]], '#e69f8f77', 2);
+    }
+    if (box.unit === 'v') {
+      ctx.save();
+      ctx.shadowBlur = 6 + 5 * Math.sin(time * 5);
+      ctx.shadowColor = unit.color;
+      bolt(32, 20, unit.color);
+      ctx.restore();
+    }
+  }
+
+  ctx.fillStyle = unit.color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const size = small ? 10 : box.unit === 'v' ? 15 : 17;
+  ctx.font = '800 ' + size + 'px Consolas, "Liberation Mono", monospace';
+  ctx.fillText('100' + box.unit, 32, box.unit === 'v' ? 42 : 33);
+
+  if (selected) {
+    ctx.save();
+    ctx.shadowColor = '#6be6e2';
+    ctx.shadowBlur = 8 + Math.sin(time * 4) * 2;
+    const corner = '#8efef4';
+    for (const [a, b] of [[4, 4], [60, 4], [4, 60], [60, 60]]) {
+      const dx = a === 4 ? 1 : -1, dy = b === 4 ? 1 : -1;
+      line([[a + 12 * dx, b], [a, b], [a, b + 12 * dy]], corner, 2.5);
+    }
+    ctx.restore();
+    poly([[32, 1], [37, 5], [32, 9], [27, 5]], '#8efef4');
+  }
+}
+
+function drawPlayer(facing, sharesCell) {
+  ctx.save();
+  const center = sharesCell ? [16, 48] : [32, 32];
+  ctx.translate(...center);
+  if (sharesCell) ctx.scale(.59, .59);
+  const edge = '#bff9ef';
+  ctx.shadowColor = '#52edd79b';
+  ctx.shadowBlur = 12;
+  rounded(-21, -19, 42, 42, 10, '#0e2630', '#54c3bd', 1.8);
+  ctx.shadowBlur = 0;
+  const body = ctx.createLinearGradient(0, -20, 0, 20);
+  body.addColorStop(0, '#8dfbef');
+  body.addColorStop(1, '#42b8b8');
+  rounded(-17, -18, 34, 34, 8, body, edge, 1.3);
+  rounded(-12, -12, 24, 15, 4, '#12313e');
+  const [dx, dy] = DIRECTIONS[facing];
+  for (const x of [-4, 4]) dot(x + dx * 2, -5 + dy * 2, 2.05, '#a7fae9');
+  line([[-6, 10], [6, 10]], '#1f666e', 2);
+  ctx.restore();
+}
+
+function atCell(cell, draw) {
+  ctx.save();
+  ctx.translate(xAt(cell) * CELL, yAt(cell) * CELL);
+  draw();
+  ctx.restore();
+}
+
+function paint(time = 0) {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.round(WIDTH * CELL * ratio);
+  const height = Math.round(HEIGHT * CELL * ratio);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  ctx.setTransform(canvas.width / (WIDTH * CELL), 0, 0, canvas.height / (HEIGHT * CELL), 0, 0);
+  const sceneTime = reducedMotion.matches ? 0 : time / 1000;
+  for (const [cell, tile] of state.tiles.entries()) atCell(cell, () => drawTile(tile, cell, devices, sceneTime));
+  drawConnections(devices);
+  for (const box of state.boxes.filter(box => box.unit === 'L')) {
+    if (boxAt(state, box.cell)?.bridge) atCell(box.cell, () => drawWater(devices.energized.has(box.cell), sceneTime));
+    else atCell(box.cell, () => drawBox(box, devices, sceneTime, box.id === state.target));
+  }
+  for (const box of state.boxes.filter(box => box.unit !== 'L')) {
+    atCell(box.cell, () => drawBox(box, devices, sceneTime, box.id === state.target));
+  }
+  atCell(state.player, () => drawPlayer(state.facing, !!boxAt(state, state.player)));
+}
+
+let frame = 0;
+let lastFrame = -Infinity;
+function animate(time) {
+  frame = 0;
+  if (document.hidden || reducedMotion.matches) return;
+  if (time - lastFrame >= 32) {
+    paint(time);
+    lastFrame = time;
+  }
+  frame = requestAnimationFrame(animate);
+}
+
+function refreshBoard() {
+  paint(performance.now());
+  if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(animate);
+}
+
+const storageKey = 'unit-shift-cleared-v1';
+function readRecord() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return saved && typeof saved === 'object' ? saved : {};
+  } catch { return {}; }
+}
+
+const record = readRecord();
+const historyStack = [];
+let levelIndex = 0;
+let state;
+let devices;
+let won = false;
+let pushMode = false;
+let message = '';
+let levelButtons = [];
+let skillButtons = [];
+let taskRows = [];
+
+function buildLevelButtons() {
+  levelButtons = LEVELS.map((level, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'level-button';
+    button.textContent = String(index + 1).padStart(2, '0');
+    button.title = level.name;
+    button.addEventListener('click', () => loadLevel(index));
+    return button;
+  });
+  $('level-buttons').replaceChildren(...levelButtons);
+}
+
+function buildLevelPanel(level) {
+  $('level-number').textContent = '关卡 ' + String(levelIndex + 1).padStart(2, '0') + ' / 05';
+  $('level-name').textContent = level.name;
+  $('goal').textContent = level.goal;
+  $('hint').hidden = true;
+  $('hint').textContent = level.hint;
+  $('hint-button').setAttribute('aria-expanded', 'false');
+  $('hint-button').textContent = '查看提示';
+  $('mm-control').hidden = !level.stock.mm;
+  $('push-mode').hidden = !level.stock.mm;
+  $('push-mode').setAttribute('aria-pressed', 'false');
+  $('push-mode').parentElement.style.gridTemplateColumns = level.stock.mm ? '' : 'repeat(4, 1fr)';
+  taskRows = level.tasks.map(([name]) => {
+    const row = document.createElement('div');
+    row.className = 'task';
+    row.innerHTML = '<span class="check" aria-hidden="true">✓</span><span></span><span class="sr-only"></span>';
+    row.children[1].textContent = name;
+    return row;
+  });
+  $('tasks').replaceChildren(...taskRows);
+  $('map-key').replaceChildren(...level.key.map(tile => {
+    const [symbol, color, name, detail] = FEATURES[tile];
+    const row = document.createElement('div');
+    row.className = 'feature';
+    row.style.setProperty('--feature', color);
+    row.innerHTML = '<span class="feature-icon" aria-hidden="true"></span><div><p class="feature-name"></p><p class="feature-detail"></p></div>';
+    row.firstElementChild.textContent = symbol;
+    row.querySelector('.feature-name').textContent = name;
+    row.querySelector('.feature-detail').textContent = detail;
+    return row;
+  }));
+  const units = Object.keys(level.stock);
+  $('skills').style.setProperty('--skill-count', units.length);
+  skillButtons = units.map((unit, index) => {
+    const info = UNITS[unit];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'skill';
+    button.style.setProperty('--unit', info.color);
+    button.style.setProperty('--spectrum', info.hue);
+    button.title = info.rule;
+    button.setAttribute('aria-keyshortcuts', index + 1);
+    button.innerHTML = '<kbd></kbd><span><span class="skill-name"><b></b><small></small></span><span class="skill-rule"></span></span><span class="charge"></span>';
+    button.querySelector('kbd').textContent = index + 1;
+    button.querySelector('b').textContent = unit;
+    button.querySelector('small').textContent = info.name;
+    button.querySelector('.skill-rule').textContent = info.short;
+    button.addEventListener('click', () => playCast(unit));
+    return { unit, button, charge: button.querySelector('.charge') };
+  });
+  $('skills').replaceChildren(...skillButtons.map(skill => skill.button));
+}
+
+function taskDone(kind, level) {
+  switch (kind) {
+    case 'small': return state.boxes.some(box => box.id === 0 && box.unit === 'mm');
+    case 'across': return state.boxes.some(box => xAt(box.cell) > 5);
+    case 'heavy': return devices.heavy.size > 0;
+    case 'normal': return devices.normal.size > 0;
+    case 'relay': return devices.relay >= level.relay;
+    case 'power': return devices.power.size > 0;
+    case 'bridge': return state.boxes.some(box => box.bridge);
+    case 'broken': return devices.broken;
+    case 'exit': return won;
+    default: return false;
+  }
+}
+
+function update() {
+  const level = LEVELS[levelIndex];
+  const target = state.boxes.find(box => box.id === state.target);
+  const options = selectable(state).length;
+  devices = mechanisms(state);
+  $('turns').textContent = String(state.turns).padStart(2, '0');
+  $('undo').disabled = historyStack.length === 0;
+  $('feedback').dataset.ready = !!target;
+  $('feedback').textContent = message || (won ? '已通关。可撤销一步或重置关卡。' : target
+    ? '已选中 100' + target.unit + ' · 按数字键施法改变单位'
+    : '移动到箱子上、下、左或右的一格即可施法');
+  $('tab-hint').hidden = options < 2 || won;
+  $('unit-caption').textContent = target ? '当前目标 · 100' + target.unit : '靠近箱子后选择单位';
+  for (const { unit, button, charge } of skillButtons) {
+    charge.textContent = state.stock[unit] + ' 次';
+    button.disabled = state.stock[unit] === 0;
+    button.setAttribute('aria-label', UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + UNITS[unit].rule);
+  }
+  levelButtons.forEach((button, index) => {
+    const current = index === levelIndex;
+    const complete = record[index] > 0;
+    if (current) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+    button.dataset.won = complete;
+    button.setAttribute('aria-label', '第 ' + (index + 1) + ' 关 ' + LEVELS[index].name + (complete ? '，已通关' : ''));
+  });
+  level.tasks.forEach(([, kind], index) => {
+    const done = taskDone(kind, level);
+    taskRows[index].dataset.done = done;
+    taskRows[index].lastElementChild.textContent = done ? '已完成' : '待完成';
+  });
+  refreshBoard();
+}
+
+function focusBoard() {
+  canvas.focus({ preventScroll: true });
+}
+
+function loadLevel(index, feedback = '') {
+  if ($('win').open) $('win').close();
+  levelIndex = index;
+  state = createState(LEVELS[levelIndex]);
+  syncTarget(state);
+  historyStack.length = 0;
+  won = false;
+  pushMode = false;
+  message = feedback;
+  buildLevelPanel(LEVELS[levelIndex]);
+  update();
+  focusBoard();
+}
+
+function notify(feedback) {
+  message = feedback;
+  update();
+}
+
+function finishLevel() {
+  won = true;
+  if (!record[levelIndex] || state.turns < record[levelIndex]) {
+    record[levelIndex] = state.turns;
+    try { localStorage.setItem(storageKey, JSON.stringify(record)); } catch { /* Play still works offline. */ }
+  }
+  const last = levelIndex === LEVELS.length - 1;
+  const all = LEVELS.every((_, index) => record[index] > 0);
+  const unfinished = LEVELS.findIndex((_, index) => !record[index]);
+  $('win-title').textContent = all ? '五关全部完成' : '关卡通过';
+  $('win-detail').textContent = LEVELS[levelIndex].name + ' · ' + state.turns + ' 步完成';
+  $('next').textContent = last ? (all ? '重玩第一关' : '挑战未完成关卡') : '进入下一关';
+  $('next').onclick = () => loadLevel(last ? Math.max(unfinished, 0) : levelIndex + 1);
+  $('win').showModal();
+  $('next').focus();
+}
+
+function commit(result) {
+  historyStack.push(state);
+  state = result;
+  message = '';
+  const level = LEVELS[levelIndex];
+  if (cleared(level, state)) finishLevel();
+  else if (state.tiles[state.player] === 'E') {
+    message = level.needsBridge ? '出口已到达。请先搭成浮桥。' : '出口已到达。请先接通两格导电水路。';
+  }
+  update();
+}
+
+function playMove(direction, pushSmall = false) {
+  if (won) return;
+  const result = move(state, direction, pushSmall);
+  if (result) commit(result);
+}
+
+function playCast(unit) {
+  if (won) return;
+  if (!state.stock[unit]) return notify('当前关卡的这个单位已用完');
+  const target = state.boxes.find(box => box.id === state.target);
+  if (!target) return notify('请先靠近一个箱子');
+  if (target.unit === unit) return notify('箱子已经是 100' + unit);
+  const result = cast(state, unit);
+  if (!result) return notify('请先把毫米箱推出铁栅栏');
+  commit(result);
+  if (!won) focusBoard();
+}
+
+function undo() {
+  if (!historyStack.length) return;
+  if ($('win').open) $('win').close();
+  state = historyStack.pop();
+  won = false;
+  message = '';
+  update();
+  focusBoard();
+}
+
+function reset() {
+  loadLevel(levelIndex, '关卡已重置 · 单位次数已恢复');
+}
+
+function targetBox(id) {
+  if (won || state.target === id) return;
+  state = { ...state, target: id };
+  message = '';
+  update();
+}
+
+function pointedBox(event) {
+  const bounds = canvas.getBoundingClientRect();
+  const x = Math.floor((event.clientX - bounds.left) / bounds.width * WIDTH);
+  const y = Math.floor((event.clientY - bounds.top) / bounds.height * HEIGHT);
+  const cell = indexAt(x, y);
+  return selectable(state).find(box => box.cell === cell);
+}
+
+canvas.addEventListener('pointermove', event => {
+  canvas.style.cursor = pointedBox(event) ? 'pointer' : 'default';
+});
+canvas.addEventListener('click', event => {
+  const box = pointedBox(event);
+  if (box) targetBox(box.id);
+  focusBoard();
+});
+$('undo').addEventListener('click', undo);
+$('reset').addEventListener('click', reset);
+$('review').addEventListener('click', () => $('win').close());
+$('win').addEventListener('close', () => focusBoard());
+$('hint-button').addEventListener('click', () => {
+  const show = $('hint').hidden;
+  $('hint').hidden = !show;
+  $('hint-button').setAttribute('aria-expanded', show);
+  $('hint-button').textContent = show ? '收起提示' : '查看提示';
+});
+for (const button of document.querySelectorAll('[data-direction]')) {
+  button.addEventListener('click', () => playMove(button.dataset.direction, pushMode));
+}
+$('push-mode').addEventListener('click', () => {
+  pushMode = !pushMode;
+  $('push-mode').setAttribute('aria-pressed', pushMode);
+  notify(pushMode ? '推毫米模式已开启 · 用方向按钮推动' : '');
+});
+
+document.addEventListener('keydown', event => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const key = event.key.toLowerCase();
+  if (key === 'z' || key === 'r') {
+    event.preventDefault();
+    if (!event.repeat) (key === 'z' ? undo : reset)();
+    return;
+  }
+  if ($('win').open) return;
+  const boardFocused = document.activeElement === canvas || document.activeElement === document.body;
+  if (key === 'escape' && boardFocused) {
+    $('reset').focus();
+    return;
+  }
+  if (key === 'tab' && boardFocused && !won) {
+    const candidates = selectable(state);
+    if (candidates.length > 1) {
+      event.preventDefault();
+      const current = candidates.findIndex(box => box.id === state.target);
+      const next = (current + candidates.length + (event.shiftKey ? -1 : 1)) % candidates.length;
+      targetBox(candidates[next].id);
+    }
+    return;
+  }
+  const direction = LETTER_KEYS[event.key] || LETTER_KEYS[key];
+  if (direction) {
+    event.preventDefault();
+    playMove(direction, event.shiftKey);
+    return;
+  }
+  const digit = /^Digit[1-6]$/.test(event.code) ? event.code.slice(-1) : key;
+  if (/^[1-6]$/.test(digit)) {
+    event.preventDefault();
+    const unit = Object.keys(LEVELS[levelIndex].stock)[Number(digit) - 1];
+    if (!event.repeat && unit) playCast(unit);
+  }
+});
+
+document.addEventListener('visibilitychange', refreshBoard);
+reducedMotion.addEventListener('change', refreshBoard);
+window.addEventListener('resize', refreshBoard);
+buildLevelButtons();
+loadLevel(0);
+</script>
+</body>
+</html>
