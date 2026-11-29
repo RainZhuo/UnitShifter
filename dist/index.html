@@ -2,305 +2,370 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0c111a">
-<meta name="description" content="Unit Shift（单位魔方），用六种单位改变箱子的物理性质，解开五关推箱子谜题。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0b1b">
+<meta name="description" content="Unit Shift（单位魔方），在五座试炼舱里用单位转换改变物理规则。">
 <title>Unit Shift · 单位魔方</title>
 <style>
   :root {
     color-scheme: dark;
-    --page: #0c111a;
-    --panel: #121a26;
-    --inset: #0e1520;
-    --line: #263548;
-    --text: #ecf2fb;
-    --muted: #9aadc3;
-    --dim: #7890aa;
-    --accent: #6be6e2;
-    --display: "Arial Black", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --ink: #0e0b1b;
+    --surface: #171229;
+    --line: #3a3154;
+    --text: #f4effe;
+    --muted: #b5a7ce;
+    --quiet: #8f82aa;
+    --lit: #e0ff8f;
+    --lavender: #bf9dff;
     --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    font-family: Inter, system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
   }
 
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body {
     margin: 0;
     min-width: 300px;
-    min-height: 100vh;
+    min-height: 100svh;
     color: var(--text);
     background:
-      radial-gradient(ellipse at 53% -26%, #1b304b 0%, transparent 53%),
-      repeating-linear-gradient(0deg, #7faad306 0 1px, transparent 1px 32px),
-      repeating-linear-gradient(90deg, #7faad306 0 1px, transparent 1px 32px),
-      var(--page);
+      radial-gradient(ellipse at 50% -18%, #311f52 0%, #170f2d 37%, transparent 68%),
+      radial-gradient(circle at 50% 48%, #201539 0%, transparent 53%), #0e0b1b;
   }
   button { font: inherit; color: inherit; cursor: pointer; }
-  button:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   button:disabled { cursor: default; }
-  .wrap { width: min(1240px, calc(100% - 64px)); margin-inline: auto; }
-  .bar { background: #0d1420df; border-bottom: 1px solid #233247; }
-  .bar-inner { min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
-  .brand, .levels, .level-buttons { display: flex; align-items: center; }
-  .brand { gap: 13px; white-space: nowrap; }
-  .brand-mark {
-    width: 37px; height: 37px; display: grid; grid-template: repeat(2, 7px) / repeat(2, 7px);
-    place-content: center; gap: 3px; border-radius: 9px; border: 1px solid #327274;
-    background: #142c36; transform: rotate(-8deg);
-  }
-  .brand-mark i { background: #3c858c; border-radius: 1px; }
-  .brand-mark i:nth-child(2) { background: var(--accent); transform: translate(2px, -2px); }
-  .brand-mark i:nth-child(3) { background: #234851; }
-  .brand-mark i:nth-child(4) { background: #68bac4; }
-  .brand-name { font: 900 23px/1 var(--display); lettering-spacing: -.05em; letter-spacing: -.065em; }
-  .brand-name span { color: var(--accent); }
-  .brand-cn { border-left: 1px solid var(--line); padding-left: 13px; font-size: 13px; color: var(--muted); }
-  .levels { gap: 12px; }
-  .level-buttons { gap: 5px; }
-  .mini-label { color: var(--muted); font-size: 13px; white-space: nowrap; }
-  .level-button, .tool-button, .subtle-button, .pad button {
-    border: 1px solid var(--line); background: #172230; border-radius: 7px;
-    transition: border-color .15s, background .15s;
-  }
-  .level-button { position: relative; width: 36px; height: 34px; color: var(--muted); font: 700 13px var(--mono); }
-  .level-button[aria-current="step"] { color: var(--accent); background: #17333d; border-color: #467e86; }
-  .level-button[data-won="true"]::after {
-    content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px;
-    background: var(--accent); border-radius: 50%;
-  }
-  button:not(:disabled):hover { border-color: #5ca7b5; }
-  main { padding-block: 32px 28px; }
-  .heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
-  .section-id { display: flex; align-items: center; gap: 8px; color: var(--accent); font: 700 13px var(--mono); letter-spacing: .11em; }
-  .section-id::before { content: ''; width: 15px; height: 2px; background: currentColor; }
+  button:focus-visible { outline: 2px solid var(--lit); outline-offset: 3px; }
+  canvas:focus-visible { outline: 1px solid #d8f98b9c; outline-offset: 3px; }
   h1, h2, p { margin: 0; }
-  h1 { margin-top: 8px; font-size: clamp(28px, 4vw, 40px); line-height: 1.2; letter-spacing: -.052em; }
-  .goal { margin-top: 8px; font-size: 15px; color: var(--muted); line-height: 1.6; }
-  .actions { display: flex; gap: 8px; padding-bottom: 2px; }
-  .tool-button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; white-space: nowrap; font-size: 14px; }
-  .tool-button:disabled { opacity: .47; }
-  .tool-icon { color: var(--accent); font-size: 20px; line-height: 1; }
+  .shell { width: min(1160px, calc(100% - 58px)); margin-inline: auto; }
+  .masthead {
+    height: 72px; display: grid; grid-template-columns: 1fr auto 1fr;
+    align-items: center; gap: 14px; border-bottom: 1px solid #ae91e829;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; width: fit-content; white-space: nowrap; }
+  .brand-symbol { position: relative; width: 32px; height: 35px; display: block; }
+  .brand-symbol::before, .brand-symbol::after {
+    content: ''; position: absolute; inset: 6px 6px 6px 3px;
+    border: 2px solid #996aeb; border-radius: 4px; transform: rotate(45deg);
+  }
+  .brand-symbol::after { transform: translateX(4px) rotate(45deg) scale(.64); background: #c7abfa; border-color: #e0cfff; box-shadow: 0 0 15px #a17bf1b0; }
+  .wordmark { font-size: 24px; font-weight: 950; font-style: italic; line-height: .92; letter-spacing: -.055em; }
+  .wordmark i { color: var(--lavender); font: inherit; margin-inline: 2px; }
+  .brand-cn { display: block; margin-top: 5px; font-size: 10px; font-weight: 750; letter-spacing: .2em; color: #baabd3; }
+  .level-buttons, .utilities, .actions { display: flex; align-items: center; gap: 7px; }
+  .utilities { justify-content: end; }
+  .level-button, .utility, .tool-button, .pad button, .hint-button {
+    border: 1px solid #4b3b66; background: #241936; color: #e9e0fb; transition: background .16s, border-color .16s, transform .16s;
+  }
+  .level-button:hover, .utility:hover, .tool-button:hover:not(:disabled), .hint-button:hover, .pad button:hover { border-color: #a285d2; background: #34244f; }
+  button:not(:disabled):active { transform: translateY(1px); }
+  .level-button {
+    position: relative; min-width: 39px; height: 33px; border-radius: 6px;
+    color: var(--muted); font: 750 13px var(--mono);
+  }
+  .level-button[aria-current="step"] { color: #221137; background: #c7a9ff; border-color: #e0caff; box-shadow: 0 0 20px #af81f94d; }
+  .level-button[data-won="true"]::after {
+    content: ''; position: absolute; inset: 4px 4px auto auto; width: 5px; height: 5px;
+    background: var(--lit); border-radius: 50%; box-shadow: 0 0 5px #c0f563;
+  }
+  .level-button[aria-current="step"][data-won="true"]::after { background: #4a6232; box-shadow: none; }
+  .utility, .hint-button { min-height: 33px; border-radius: 6px; padding: 4px 9px; font-size: 13px; white-space: nowrap; }
+  .utility-symbol { color: var(--lavender); margin-right: 3px; font-weight: 800; }
+  .utility[aria-pressed="false"] .utility-symbol { color: var(--quiet); }
+
+  .game { padding: 19px 0 max(18px, env(safe-area-inset-bottom)); }
+  .chapter {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end; gap: 10px; margin-bottom: 13px;
+  }
+  .chapter-title { display: flex; align-items: center; gap: 13px; }
+  .level-number {
+    min-width: 49px; height: 41px; display: grid; place-items: center;
+    padding: 0 5px; border-radius: 7px; border: 1px solid #705998;
+    background: linear-gradient(#392456, #25183e); color: #dcc6ff;
+    font: 900 24px / 1 var(--mono); box-shadow: inset 0 -3px #170e29;
+  }
+  h1 { color: #f7efff; font-size: clamp(25px, 3vw, 34px); line-height: 1.14; font-weight: 900; letter-spacing: -.045em; }
+  .goal { font-size: 14px; color: #c7b6df; line-height: 1.42; margin-top: 4px; }
+  .actions { padding-bottom: 2px; }
+  .move-count { padding-right: 8px; white-space: nowrap; color: #b9abce; font-size: 12px; }
+  .move-count strong { color: #f6ecfd; font: 800 20px / 1 var(--mono); margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .tool-button { border-radius: 6px; min-height: 35px; display: flex; align-items: center; gap: 5px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
+  .tool-button:disabled { opacity: .48; }
+  .tool-icon { color: #cba9ff; font-size: 17px; line-height: 1; }
   kbd {
-    display: inline-grid; min-width: 21px; min-height: 22px; padding-inline: 4px; place-items: center;
-    border: 1px solid #3a4a60; border-bottom-width: 2px; border-radius: 4px;
-    color: #c9d8e9; background: #14202e; font: 700 11px var(--mono);
+    display: inline-grid; min-width: 21px; min-height: 21px; padding-inline: 4px; place-items: center;
+    border: 1px solid #695584; border-bottom-width: 2px; border-radius: 4px;
+    color: #d9c9f1; background: #1b142b; font: 750 11px / 1 var(--mono);
   }
 
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 304px; gap: 16px; align-items: start; }
-  .play-area, .sidebar { min-width: 0; display: grid; gap: 14px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-  .board-panel { overflow: hidden; }
-  .panel-top, .board-status, .units-heading {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  .arena {
+    --sector: #936acb;
+    position: relative; isolation: isolate; overflow: hidden; border: 1px solid #52406f;
+    border-radius: 15px; box-shadow: 0 18px 45px #06030f66, inset 0 0 0 4px #110b20;
+    background: radial-gradient(ellipse at 50% 42%, color-mix(in srgb, var(--sector) 28%, #201431), #100c1d 74%);
   }
-  .panel-top { min-height: 43px; padding: 8px 15px; border-bottom: 1px solid var(--line); }
-  .panel-top h2, .units-heading h2, .sidebar h2 { font-size: 15px; font-weight: 750; }
-  .panel-top h2 { display: flex; align-items: center; gap: 8px; }
-  .grid-icon {
-    width: 13px; height: 13px; border: 1px solid var(--accent); border-radius: 2px; opacity: .9;
-    background: linear-gradient(90deg, transparent 45%, var(--accent) 45% 55%, transparent 55%),
-                linear-gradient(transparent 45%, var(--accent) 45% 55%, transparent 55%);
+  .arena::before {
+    content: ''; position: absolute; z-index: -1; inset: 6px; border-radius: 9px;
+    background: radial-gradient(circle, #b399ec2b 1px, transparent 1.6px) 0 0 / 13px 13px;
+    mask-image: linear-gradient(90deg, #000 0%, transparent 24%, transparent 76%, #000 100%);
   }
-  .move-count { font: 13px var(--mono); color: var(--muted); }
-  .move-count strong { margin-left: 5px; color: var(--text); font-size: 15px; }
-  .stage {
-    display: grid; place-items: center; background:
-      radial-gradient(ellipse at center, #192636, transparent 77%), var(--inset);
-    padding: 14px 16px;
+  .arena::after {
+    content: ''; pointer-events: none; position: absolute; inset: 6px 7px 39px;
+    border: solid #9c7cce43; border-width: 0 1px; border-radius: 7px;
   }
-  canvas { display: block; width: min(100%, 715px); height: auto; aspect-ratio: 13 / 8; border-radius: 6px; }
-  .board-status { min-height: 42px; background: #111a27; border-top: 1px solid var(--line); padding: 8px 15px; }
-  .feedback { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; line-height: 1.45; }
-  .feedback::before { content: ''; flex: 0 0 6px; height: 6px; background: #61768d; border-radius: 50%; }
-  .feedback[data-ready="true"] { color: #a6eeeb; }
-  .feedback[data-ready="true"]::before { background: var(--accent); box-shadow: 0 0 8px #6be6e2a0; }
-  .tab-hint { display: flex; align-items: center; gap: 6px; }
-  .tab-hint[hidden] { display: none; }
+  .stage { display: grid; place-items: center; position: relative; padding: 11px 36px 9px; touch-action: none; }
+  .stage::before, .stage::after {
+    content: ''; pointer-events: none; position: absolute; top: 20%; bottom: 20%; width: 5px;
+    background: repeating-linear-gradient(0deg, transparent 0 10px, #8b71b272 10px 12px, transparent 12px 19px);
+  }
+  .stage::before { left: 22px; }
+  .stage::after { right: 22px; }
+  canvas {
+    display: block; width: min(100%, 890px, calc(max(270px, 100svh - 355px) * 1.625));
+    height: auto; aspect-ratio: 13 / 8; border-radius: 7px;
+    box-shadow: 0 0 0 1px #302238, 0 12px 33px #05030e88, 0 0 52px color-mix(in srgb, var(--sector) 17%, transparent);
+    outline: none; touch-action: none;
+  }
+  .radio {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; position: relative;
+    min-height: 38px; border-top: 1px solid #5f487448; padding: 6px 16px;
+    background: linear-gradient(90deg, #1e1530, #171025 70%, #1b132d);
+  }
+  .feedback { min-width: 0; display: flex; align-items: center; gap: 8px; color: #c7b8dd; font-size: 13px; line-height: 1.4; }
+  .feedback::before { content: ''; flex: 0 0 7px; height: 7px; transform: rotate(45deg); border: 1px solid #a181cc; border-radius: 1px; }
+  .feedback[data-ready="true"] { color: #ecffc0; }
+  .feedback[data-ready="true"]::before { background: #dbfb91; border-color: #dbfb91; box-shadow: 0 0 10px #dcff85; }
+  .tab-hint { display: flex; align-items: center; gap: 6px; color: #cdbbdd; font-size: 12px; white-space: nowrap; }
 
-  .units { padding: 12px 14px 14px; }
-  .units-heading { margin-bottom: 10px; }
+  .dock { margin-top: 12px; }
+  .units-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px 13px; margin-bottom: 7px; }
+  .units-heading h2 { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 850; }
+  .units-heading h2 b { width: 10px; height: 10px; display: inline-block; border: 1px solid #d4adff; transform: rotate(45deg); background: #9d62dc66; }
+  .units-tools { display: flex; align-items: center; gap: 10px; }
+  .unit-caption { color: #bbacd1; font-size: 12px; }
+  .hint-button { min-height: 25px; padding: 2px 7px; font-size: 12px; }
+  .hint {
+    position: relative; z-index: 1; margin-bottom: 7px; padding: 8px 10px; border: 1px solid #664d88; border-radius: 8px;
+    background: #2e2149; color: #eadcf7; font-size: 13px; line-height: 1.6;
+  }
+
   .skills { display: grid; grid-template-columns: repeat(var(--skill-count, 2), minmax(0, 1fr)); gap: 8px; }
   .skill {
-    --unit: #b3c7df; --spectrum: 207; min-height: 56px; min-width: 0;
-    display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px;
-    align-items: center; text-align: left; padding: 7px 9px;
-    border: 1px solid hsl(var(--spectrum) 34% 32%); border-radius: 8px;
-    background: linear-gradient(135deg, hsl(var(--spectrum) 30% 21%), #151f2d);
+    --unit: #dacaff; --spectrum: 263; min-height: 65px; min-width: 0; text-align: left; position: relative;
+    display: grid; grid-template-columns: 33px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 6px 9px;
+    border: 1px solid color-mix(in srgb, var(--unit) 40%, #2d2040); border-bottom-width: 3px; border-radius: 8px;
+    background: radial-gradient(ellipse at 0% 0%, hsl(var(--spectrum) 38% 30%), transparent 82%), #20182e;
+    transition: border-color .14s, background .14s, transform .14s;
   }
   .skill:hover:not(:disabled), .skill:focus-visible { border-color: var(--unit); }
-  .skill:disabled { filter: grayscale(.9); opacity: .45; }
-  .skill-name { display: flex; gap: 5px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
-  .skill-name b { color: var(--unit); font: 800 18px var(--mono); }
-  .skill-name small { color: var(--text); font-size: 12px; }
-  .charge { color: var(--unit); background: #0c1421a0; border-radius: 4px; padding: 4px 5px; font: 700 12px var(--mono); white-space: nowrap; }
-  .skill-rule { color: var(--muted); display: block; margin-top: 2px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  .sidebar .panel { padding: 15px; }
-  .sidebar h2 { display: flex; align-items: center; gap: 8px; }
-  .side-icon { color: var(--accent); font: 800 16px var(--mono); }
-  .tasks { display: grid; gap: 7px; margin: 12px 0 0; }
-  .task { display: flex; align-items: center; gap: 9px; padding: 8px 9px; background: #0f1722; border: 1px solid #223146; border-radius: 7px; font-size: 13px; min-height: 34px; }
-  .check { width: 15px; height: 15px; flex: 0 0 15px; display: grid; place-items: center; color: transparent; font-size: 10px; border-radius: 4px; border: 1px solid #4a6178; }
-  .task[data-done="true"] .check { background: var(--accent); color: #13252f; border-color: var(--accent); font-weight: 900; }
-  .map-key { display: grid; gap: 8px; margin: 12px 0 0; }
-  .feature { display: grid; grid-template-columns: 29px 1fr; gap: 9px; align-items: center; }
-  .feature-icon {
-    width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--feature) 48%, #243448);
-    border-radius: 5px; background: color-mix(in srgb, var(--feature) 13%, #121a26); color: var(--feature);
-    font: 800 16px var(--mono);
+  .skill:disabled { opacity: .47; filter: saturate(.45); }
+  .unit-glyph {
+    display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid color-mix(in srgb, var(--unit) 65%, #251b34);
+    border-radius: 8px; color: var(--unit); background: #160f26aa;
+    font: 900 19px / 1 var(--mono); text-shadow: 0 0 11px color-mix(in srgb, var(--unit) 50%, transparent);
   }
-  .feature-name { font-size: 13px; font-weight: 650; }
-  .feature-detail { color: var(--muted); font-size: 12px; line-height: 1.5; }
-  .controls { display: grid; gap: 7px; margin: 11px 0 0; }
-  .control-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-  .keys { display: flex; align-items: center; gap: 3px; color: var(--dim); }
-  .subtle-button { width: 100%; margin-top: 10px; padding: 7px; color: #b7d3e8; font-size: 13px; }
-  .hint { margin-top: 9px; color: #c0d5e8; font-size: 13px; line-height: 1.65; }
-  .hint[hidden], .control-line[hidden], .pad[hidden] { display: none; }
-  .pad { display: none; grid-template-columns: repeat(4, 1fr) minmax(64px, 1.4fr); gap: 5px; margin-top: 10px; }
-  .pad button { padding: 8px 2px; min-height: 40px; }
-  .pad button[aria-pressed="true"] { color: var(--accent); border-color: #5698a3; background: #1a3640; }
+  .skill-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }
+  .skill-name b { font: 900 18px / 1 var(--mono); color: var(--unit); }
+  .skill-name small { color: #f0e8f7; font-size: 12px; }
+  .skill-rule { color: #c4b5d6; display: block; margin-top: 4px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skill-meta { display: grid; gap: 3px; justify-items: end; }
+  .charge { color: var(--unit); font: 800 11px / 1.1 var(--mono); white-space: nowrap; }
+  .charge-pips { display: flex; gap: 3px; }
+  .charge-pips i { width: 7px; height: 3px; border-radius: 2px; background: #594a6e; }
+  .charge-pips i[data-ready="true"] { background: var(--unit); box-shadow: 0 0 5px color-mix(in srgb, var(--unit) 75%, transparent); }
+  .skill.is-casting { animation: cast-key .3s ease-out; }
+  @keyframes cast-key { 35% { border-color: var(--unit); box-shadow: inset 0 0 18px color-mix(in srgb, var(--unit) 48%, transparent); } }
+  .pad { display: none; gap: 6px; margin-top: 9px; grid-template-columns: repeat(4, 1fr) minmax(70px, 1.2fr); }
+  .pad button { min-height: 44px; border-radius: 7px; padding: 4px; font-weight: 750; touch-action: manipulation; }
+  .pad button[aria-pressed="true"] { color: #ebffd0; border-color: #c1e489; background: #344329; }
 
   dialog {
-    width: min(420px, calc(100% - 32px)); text-align: center; padding: 28px;
-    border-radius: 14px; background: #142130; border: 1px solid #48818b; color: var(--text);
-    box-shadow: 0 20px 100px #000a;
+    color: var(--text); padding: 0; max-height: calc(100dvh - 34px);
+    border: 1px solid #9271bd; border-radius: 15px; background: #1b132c;
+    box-shadow: 0 24px 100px #05020de0, inset 0 1px #bc9bea65; overflow: auto;
   }
-  dialog::backdrop { background: #080d17c9; backdrop-filter: blur(4px); }
+  dialog[open] { animation: reveal .28s cubic-bezier(.2,.8,.32,1); }
+  @keyframes reveal { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+  dialog::backdrop { background: #090414b9; backdrop-filter: blur(4px); }
+  .guide { width: min(575px, calc(100% - 32px)); }
+  .guide-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #504065; padding: 15px 17px; }
+  .guide-heading h2 { font-size: 19px; font-weight: 850; }
+  .guide-content { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; padding: 17px; }
+  .guide-content h3 { color: #d9bcff; font-size: 14px; margin: 0 0 9px; }
+  .guide-controls { grid-column: 1 / -1; }
+  .tasks, .map-key, .controls { display: grid; gap: 7px; }
+  .task, .feature { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .check { width: 15px; height: 15px; flex: 0 0 15px; display: grid; place-items: center; color: transparent; font-size: 10px; border-radius: 4px; border: 1px solid #8168a0; }
+  .task[data-done="true"] .check { background: #dbfb91; color: #262f19; border-color: #dbfb91; font-weight: 900; }
+  .feature-icon {
+    width: 27px; height: 27px; flex: 0 0 27px; display: grid; place-items: center; border-radius: 5px;
+    border: 1px solid color-mix(in srgb, var(--feature) 45%, #402d57);
+    background: color-mix(in srgb, var(--feature) 14%, #271a39); color: var(--feature);
+    font: 850 15px var(--mono);
+  }
+  .feature-name { font-weight: 750; }
+  .feature-detail, .control-line { color: #c5b5dd; font-size: 12px; line-height: 1.55; }
+  .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .control-line { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .keys { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+
+  .win {
+    width: min(400px, calc(100% - 32px)); padding: 26px 22px 20px; text-align: center; border-color: #b5ce71;
+    background: radial-gradient(ellipse at 50% 0%, #44482c, #251a33 52%, #1b142b 85%);
+  }
   .win-symbol {
-    display: grid; place-items: center; margin: 0 auto 12px; width: 46px; height: 46px;
-    font: 800 25px var(--mono); color: var(--accent); border: 1px solid #45818b;
-    border-radius: 12px; background: #1c4149;
+    display: grid; place-items: center; width: 52px; height: 52px; margin: 4px auto 17px; transform: rotate(-12deg);
+    color: #edffb2; border: 1px solid #c5e97e; border-radius: 12px; background: #394627;
+    box-shadow: 0 0 28px #ccff6055, inset 0 -4px #26301d; font: 900 26px var(--mono);
   }
-  dialog h2 { font-size: 24px; }
-  dialog p { color: var(--muted); margin: 8px 0 18px; font-size: 15px; }
-  .next { padding: 9px 18px; border: 1px solid #6be6e2; color: #0d242a; border-radius: 7px; font-weight: 800; background: var(--accent); }
-  .review { display: block; margin: 8px auto 0; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 7px; padding: 5px 12px; font-size: 14px; }
+  .win h2 { font-size: 28px; font-weight: 900; }
+  .win p { color: #d3c4df; margin: 7px 0 16px; font-size: 15px; }
+  .next {
+    min-height: 43px; padding: 8px 20px; border: 1px solid #f1ffbf; border-radius: 7px;
+    background: #dcf796; color: #212a16; font-weight: 900; box-shadow: inset 0 -3px #a9c276;
+  }
+  .review { display: block; margin: 6px auto 0; color: #cfbde4; background: none; border: 1px solid transparent; border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+  .review:hover { border-color: #8e72b1; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  @media (min-width: 961px) and (max-height: 850px) {
-    main { padding-top: 22px; }
-    .heading { margin-bottom: 16px; }
-    canvas { width: min(100%, 645px); }
+  @media (min-width: 741px) and (max-height: 830px) {
+    .shell { width: min(1060px, calc(100% - 48px)); }
+    .masthead { height: 55px; }
+    .game { padding-top: 11px; }
+    .chapter { margin-bottom: 9px; }
+    .stage { padding-block: 7px; }
+    canvas { width: min(100%, 890px, calc(max(260px, 100svh - 313px) * 1.625)); }
+    .dock { margin-top: 8px; }
+    .skill { min-height: 59px; }
   }
-  @media (max-width: 960px) {
-    .wrap { width: min(790px, calc(100% - 36px)); }
-    .layout { grid-template-columns: minmax(0, 1fr); }
-    .sidebar { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
-    .sidebar .panel { padding: 12px; }
-  }
-  @media (max-width: 610px) {
-    .wrap { width: calc(100% - 24px); }
-    .bar-inner { gap: 8px; min-height: 58px; }
-    .brand { gap: 7px; }
-    .brand-mark { width: 27px; height: 27px; }
-    .brand-name { font-size: 17px; }
-    .brand-cn, .levels > .mini-label { display: none; }
-    .level-buttons { gap: 3px; }
-    .level-button { width: 27px; height: 29px; font-size: 11px; }
-    main { padding-top: 20px; }
-    .heading { align-items: start; margin-bottom: 14px; gap: 4px; }
-    h1 { font-size: 26px; }
-    .goal { font-size: 13px; }
-    .actions { margin-top: 17px; gap: 4px; }
-    .tool-button { padding: 6px; gap: 3px; font-size: 12px; }
-    .tool-button kbd { display: none; }
-    .tool-icon { font-size: 15px; }
-    .stage { padding: 7px; }
-    .panel-top, .board-status { padding-inline: 9px; }
-    .tab-hint { font-size: 11px; }
-    .units { padding: 10px; }
-    .units-heading { gap: 4px; }
-    .units-heading .mini-label { font-size: 11px; }
-    .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 740px) {
+    .shell { width: calc(100% - 24px); }
+    .masthead { height: 60px; gap: 8px; }
+    .level-buttons, .utilities, .actions { gap: 4px; }
+    .level-button { min-width: 30px; height: 31px; font-size: 12px; }
+    .game { padding-top: 15px; }
+    .stage { padding-inline: 10px; }
+    .stage::before, .stage::after, .arena::after { display: none; }
+    canvas { width: 100%; }
     .skill-rule { display: none; }
-    .skill { padding: 5px; gap: 5px; grid-template-columns: 21px minmax(0, 1fr) auto; }
-    .sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .controls-panel { grid-column: 1 / -1; }
+    .skill { min-height: 59px; }
+    .pad { display: grid; }
   }
-  @media (pointer: coarse), (max-width: 720px) { .pad { display: grid; } }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  @media (max-width: 565px) {
+    .shell { width: calc(100% - 20px); }
+    .masthead { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .level-buttons { justify-content: center; }
+    .brand { gap: 5px; }
+    .brand-symbol { width: 23px; height: 27px; }
+    .brand-symbol::before, .brand-symbol::after { inset: 5px 4px 5px 1px; }
+    .wordmark { font-size: 17px; }
+    .brand-cn { font-size: 9px; margin-top: 4px; }
+    .level-button { min-width: 24px; height: 28px; font-size: 11px; }
+    .utility { min-width: 30px; padding-inline: 4px; font-size: 12px; }
+    .utility-symbol { margin: 0; }
+    .utility .utility-text { display: none; }
+    .chapter { align-items: center; gap: 4px 7px; margin-bottom: 10px; }
+    .chapter-title, .chapter-title > div { display: contents; }
+    .chapter h1 { grid-column: 1; grid-row: 1; }
+    .level-number { display: none; }
+    .goal { grid-column: 1 / -1; grid-row: 2; margin-top: 0; font-size: 12px; }
+    .actions { grid-column: 2; grid-row: 1; }
+    .move-count { padding-right: 3px; font-size: 0; }
+    .move-count strong { font-size: 16px; margin: 0; }
+    .tool-button { min-height: 33px; padding: 4px; font-size: 12px; }
+    .tool-button kbd { display: none; }
+    .stage { padding: 5px; }
+    .radio { padding-inline: 8px; min-height: 34px; }
+    .feedback, .tab-hint { font-size: 11px; }
+    .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .skill { min-height: 51px; padding: 4px 6px; gap: 5px; grid-template-columns: 29px minmax(0, 1fr) auto; }
+    .unit-glyph { width: 28px; height: 30px; font-size: 15px; }
+    .guide-content { grid-template-columns: 1fr; }
+    .controls { gap: 7px; grid-template-columns: 1fr; }
+  }
+  @media (max-width: 375px) {
+    .masthead { gap: 5px; }
+    .wordmark { font-size: 15px; }
+    .level-buttons { gap: 3px; }
+    .level-button { min-width: 21px; padding-inline: 2px; }
+    .utility { min-width: 25px; }
+  }
+  @media (pointer: coarse) { .pad { display: grid; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-  <header class="bar">
-    <div class="wrap bar-inner">
-      <div class="brand" aria-label="Unit Shift 单位魔方">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="brand-name">UNIT<span> SHIFT</span></span>
-        <span class="brand-cn">单位魔方</span>
-      </div>
-      <nav class="levels" aria-label="关卡选择">
-        <span class="mini-label">选择关卡</span>
-        <div class="level-buttons" id="level-buttons"></div>
-      </nav>
+  <header class="shell masthead">
+    <div class="brand" aria-label="Unit Shift 单位魔方">
+      <span class="brand-symbol" aria-hidden="true"></span>
+      <div><div class="wordmark">UNIT<i>//</i>SHIFT</div><span class="brand-cn">单位魔方</span></div>
+    </div>
+    <nav class="level-buttons" id="level-buttons" aria-label="关卡选择"></nav>
+    <div class="utilities">
+      <button class="utility" type="button" id="sound" aria-pressed="true" aria-label="音效"><span class="utility-symbol" aria-hidden="true">♪</span> <span class="utility-text">音效</span></button>
+      <button class="utility" type="button" id="guide-button" aria-haspopup="dialog" aria-label="玩法"><span class="utility-symbol" aria-hidden="true">?</span> <span class="utility-text">玩法</span></button>
     </div>
   </header>
-  <main class="wrap">
-    <section class="heading" aria-labelledby="level-name">
-      <div>
-        <div class="section-id" id="level-number"></div>
-        <h1 id="level-name"></h1>
-        <p class="goal" id="goal"></p>
+  <main class="shell game">
+    <section class="chapter" aria-labelledby="level-name">
+      <div class="chapter-title">
+        <span class="level-number" id="level-number" aria-hidden="true"></span>
+        <div><h1 id="level-name"></h1><p class="goal" id="goal"></p></div>
       </div>
       <div class="actions">
+        <span class="move-count">步数<strong id="turns">00</strong></span>
         <button class="tool-button" id="undo" type="button" aria-keyshortcuts="Z"><span class="tool-icon" aria-hidden="true">↶</span>撤销 <kbd>Z</kbd></button>
         <button class="tool-button" id="reset" type="button" aria-keyshortcuts="R"><span class="tool-icon" aria-hidden="true">⟳</span>重置 <kbd>R</kbd></button>
       </div>
     </section>
-    <div class="layout">
-      <div class="play-area">
-        <section class="panel board-panel" aria-labelledby="board-title">
-          <div class="panel-top">
-            <h2 id="board-title"><span class="grid-icon" aria-hidden="true"></span>操作区</h2>
-            <span class="move-count">步数 <strong id="turns">00</strong></span>
-          </div>
-          <div class="stage">
-            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="goal feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
-          </div>
-          <div class="board-status">
-            <p class="feedback" id="feedback" role="status"></p>
-            <span class="mini-label tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> 切换目标</span>
-          </div>
-        </section>
-        <section class="panel units" aria-labelledby="units-title">
-          <div class="units-heading">
-            <h2 id="units-title">单位转换</h2>
-            <span class="mini-label" id="unit-caption">靠近箱子后选择单位</span>
-          </div>
-          <div class="skills" id="skills"></div>
-          <div class="pad" aria-label="触屏移动">
-            <button type="button" data-direction="left" aria-label="向左">←</button>
-            <button type="button" data-direction="up" aria-label="向上">↑</button>
-            <button type="button" data-direction="down" aria-label="向下">↓</button>
-            <button type="button" data-direction="right" aria-label="向右">→</button>
-            <button type="button" id="push-mode" aria-pressed="false" hidden>推毫米</button>
-          </div>
-        </section>
+    <section class="arena" id="arena" aria-label="棋盘">
+      <div class="stage">
+        <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="goal feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
       </div>
-      <aside class="sidebar" aria-label="关卡信息">
-        <section class="panel">
-          <h2><span class="side-icon" aria-hidden="true">⊙</span>关卡任务</h2>
-          <div class="tasks" id="tasks"></div>
-          <button type="button" class="subtle-button" id="hint-button" aria-expanded="false" aria-controls="hint">查看提示</button>
-          <p class="hint" id="hint" hidden></p>
-        </section>
-        <section class="panel">
-          <h2><span class="side-icon" aria-hidden="true">▦</span>场地识别</h2>
-          <div class="map-key" id="map-key"></div>
-        </section>
-        <section class="panel controls-panel">
-          <h2><span class="side-icon" aria-hidden="true">⌘</span>键盘控制</h2>
-          <div class="controls">
-            <div class="control-line"><span>移动 / 推箱</span><span class="keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span></div>
-            <div class="control-line"><span>选择单位</span><span class="keys"><kbd>1</kbd>–<kbd>6</kbd></span></div>
-            <div class="control-line"><span>切换相邻箱子</span><span class="keys"><kbd>Tab</kbd></span></div>
-            <div class="control-line" id="mm-control"><span>推毫米箱</span><span class="keys"><kbd>Shift</kbd> + <kbd>方向</kbd></span></div>
-          </div>
-        </section>
-      </aside>
-    </div>
+      <div class="radio">
+        <p class="feedback" id="feedback" role="status"></p>
+        <span class="tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> 或点选</span>
+      </div>
+    </section>
+    <section class="dock" aria-labelledby="units-title">
+      <div class="units-heading">
+        <h2 id="units-title"><b aria-hidden="true"></b>单位转换</h2>
+        <div class="units-tools">
+          <span class="unit-caption" id="unit-caption"></span>
+          <button type="button" class="hint-button" id="hint-button" aria-expanded="false" aria-controls="hint">提示</button>
+        </div>
+      </div>
+      <p class="hint" id="hint" hidden></p>
+      <div class="skills" id="skills"></div>
+      <div class="pad" aria-label="触屏移动">
+        <button type="button" data-direction="left" aria-label="向左">←</button>
+        <button type="button" data-direction="up" aria-label="向上">↑</button>
+        <button type="button" data-direction="down" aria-label="向下">↓</button>
+        <button type="button" data-direction="right" aria-label="向右">→</button>
+        <button type="button" id="push-mode" aria-pressed="false" hidden>推毫米</button>
+      </div>
+    </section>
   </main>
-  <dialog id="win" aria-labelledby="win-title">
+  <dialog class="guide" id="guide" aria-labelledby="guide-title">
+    <div class="guide-heading"><h2 id="guide-title">玩法</h2><button class="utility" id="guide-close" type="button" autofocus>关闭</button></div>
+    <div class="guide-content">
+      <section><h3>关卡任务</h3><div class="tasks" id="tasks"></div></section>
+      <section><h3>场地识别</h3><div class="map-key" id="map-key"></div></section>
+      <section class="guide-controls">
+        <h3>操作</h3>
+        <div class="controls">
+          <div class="control-line"><span>移动 / 推箱</span><span class="keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span></div>
+          <div class="control-line"><span>转换单位</span><span class="keys"><kbd>1</kbd>–<kbd>6</kbd></span></div>
+          <div class="control-line"><span>切换目标</span><span class="keys"><kbd>Tab</kbd> / 点击</span></div>
+          <div class="control-line"><span>撤销 / 重置</span><span class="keys"><kbd>Z</kbd> / <kbd>R</kbd></span></div>
+          <div class="control-line" id="mm-control"><span>推毫米箱</span><span class="keys"><kbd>Shift</kbd> + <kbd>方向</kbd></span></div>
+          <div class="control-line"><span>触屏移动</span><span>滑动棋盘 / 方向按钮</span></div>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <dialog class="win" id="win" aria-labelledby="win-title">
     <div class="win-symbol" aria-hidden="true">✓</div>
     <h2 id="win-title"></h2>
     <p id="win-detail"></p>
@@ -320,7 +385,7 @@ const UNITS = {
 };
 
 const FEATURES = {
-  '@': ['◆', '#75e9e4', '玩家', '移动到箱子相邻的格子施法'],
+  '@': ['◆', '#e0ff8f', '玩家', '移动到箱子相邻的格子施法'],
   H: ['⊙', '#ff9c88', '重型压力板', '需要 100t 压住'],
   P: ['⊙', '#b4c7dd', '普通压力板', '可用 100kg 压住'],
   F: ['▥', '#ad9fe7', '铁栅栏', '仅 100mm 箱子可穿过'],
@@ -603,10 +668,20 @@ function cleared(level, state, devices = mechanisms(state)) {
 
 const $ = id => document.getElementById(id);
 const canvas = $('board');
-const ctx = canvas.getContext('2d');
+const boardContext = canvas.getContext('2d');
+const background = document.createElement('canvas');
+let ctx = boardContext;
 const CELL = 64;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const DOORS = 'rdDG';
+const PALETTES = [
+  { accent: '#a77af0', wall: '#342950', wallShade: '#251b3b', floor: '#211a35', floorLit: '#251d3c', grid: '#4b3b6878' },
+  { accent: '#79aad4', wall: '#2c364f', wallShade: '#1d253d', floor: '#1b2638', floorLit: '#202b41', grid: '#52698b6c' },
+  { accent: '#6dd1c6', wall: '#293f50', wallShade: '#1b2b3b', floor: '#172d36', floorLit: '#1b353e', grid: '#426a766f' },
+  { accent: '#e0a46c', wall: '#403049', wallShade: '#2c2038', floor: '#2c2239', floorLit: '#33263d', grid: '#72516a6e' },
+  { accent: '#ed7baa', wall: '#3e2949', wallShade: '#2c1b39', floor: '#2c1a33', floorLit: '#311e3a', grid: '#72455d75' }
+];
+const GLYPHS = { kg: '▣', t: '⬢', mm: '✦', cm: '▰', L: '≈', v: 'ϟ' };
 
 function poly(points, fill, stroke, width = 1) {
   ctx.beginPath();
@@ -638,243 +713,456 @@ function dot(x, y, radius, color) {
   ctx.fill();
 }
 
+function halo(x, y, radius, color) {
+  const glow = ctx.createRadialGradient(x, y, 1, x, y, radius);
+  glow.addColorStop(0, color);
+  glow.addColorStop(1, '#0000');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
 function bolt(x, y, color) {
   poly([[x + 2, y - 9], [x - 7, y + 1], [x - 1, y + 1], [x - 3, y + 9],
         [x + 8, y - 3], [x + 1, y - 3]], color);
 }
 
-function drawDoor(open, color) {
-  const edge = open ? '#72e1d0' : color;
-  rounded(6, 8, 52, 48, 5, open ? '#152c35' : '#191e2d', edge, 1.5);
-  for (const x of [9, 48]) rounded(x, 10, 7, 44, 2, edge);
-  if (open) {
-    line([[20, 32], [44, 32]], '#72e1d047', 2);
-    line([[40, 26], [46, 32], [40, 38]], '#72e1d087', 2);
-  } else {
-    rounded(18, 13, 28, 38, 3, color + '29', color + '77');
-    for (const y of [19, 30, 41]) line([[20, y + 5], [44, y - 2]], color + '99', 2.5);
-    dot(32, 11, 2, '#f7c991');
-  }
-}
-
-function drawTile(tile, cell, devices, time) {
-  const x = xAt(cell), y = yAt(cell);
-  const even = (x + y) % 2 === 0;
+function ground(tile, cell, palette) {
+  const x = xAt(cell);
+  const y = yAt(cell);
+  const pattern = (x * 17 + y * 11) % 13;
   if (tile === '#') {
-    ctx.fillStyle = even ? '#26374b' : '#253449';
-    ctx.fillRect(0, 0, CELL, CELL);
-    rounded(1.5, 1.5, 61, 61, 3, null, '#384d655f');
-    line([[3, 57], [3, 4], [56, 4]], '#4a607959');
-    line([[6, 60], [60, 60], [60, 6]], '#0d172797', 2);
-    for (const [a, b] of [[8, 8], [56, 56]]) dot(a, b, 1.5, '#52677e9c');
-    if ((x * 7 + y * 5) % 7 === 2) {
-      for (const py of [21, 27, 33, 39]) line([[23, py], [41, py]], '#192739', 2);
+    const raised = y + 1 < HEIGHT && state.tiles[cell + WIDTH] !== '#';
+    const edge = raised ? 49 : 61;
+    ctx.fillStyle = palette.wallShade;
+    ctx.fillRect(0, 0, 64, 64);
+    poly([[3, 1], [61, 1], [63, 4], [63, edge - 2], [60, edge], [4, edge], [1, edge - 3], [1, 4]],
+      palette.wall, palette.grid);
+    line([[4, edge - 2], [4, 4], [60, 4]], '#e4d7ff25', 1.2);
+    line([[6, edge - 2], [60, edge - 2], [60, 6]], '#120c2085', 1.5);
+    if (raised) {
+      ctx.fillStyle = '#120d22a6';
+      ctx.fillRect(4, edge + 1, 56, 10);
+      line([[5, 60], [59, 60]], palette.accent + '35', 1);
+      for (const bx of [8, 54]) dot(bx, 55, 1.4, palette.accent + '88');
+    }
+    if (pattern < 4) {
+      rounded(16, 14, 33, 22, 4, '#17112499', '#e2d0ff20');
+      for (const row of [19, 24, 29]) line([[21, row], [43, row]], '#b3a2df39', 2);
+    } else if (pattern === 7) {
+      rounded(16, 18, 32, 13, 3, '#100b20a9', palette.grid);
+      for (const bx of [22, 28, 34, 40]) rounded(bx, 23, 3, 3, .7, palette.accent + (bx === 40 ? '60' : 'ba'));
+    } else {
+      dot(8, 9, 1.5, '#c6b7eb42');
+      dot(54, edge - 8, 1.5, '#c6b7eb42');
     }
     return;
   }
-
-  ctx.fillStyle = even ? '#172637' : '#1a293b';
-  ctx.fillRect(0, 0, CELL, CELL);
-  ctx.strokeStyle = '#32455c8c';
+  ctx.fillStyle = (x + y) % 2 ? palette.floorLit : palette.floor;
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.strokeStyle = palette.grid;
   ctx.strokeRect(.5, .5, 63, 63);
-  line([[6, 10], [6, 6], [10, 6]], '#6279943a');
-  line([[54, 58], [58, 58], [58, 54]], '#6279943a');
-
-  if ('HP'.includes(tile)) {
-    const active = devices.heavy.has(cell) || devices.normal.has(cell);
-    const color = tile === 'H' ? '#f39585' : '#b2c4d9';
-    ctx.save();
-    if (active) { ctx.shadowColor = color; ctx.shadowBlur = 11; }
-    rounded(7, 7, 50, 50, 6, color + (active ? '55' : '25'), color, 1.5);
-    ctx.restore();
-    rounded(13, 13, 38, 38, 4, null, color + '69');
-    for (const x of [11, 53]) for (const y of [11, 53]) dot(x, y, 1.7, color);
-    line([[23, 26], [32, 35], [41, 26]], color, 2);
-    line([[23, 33], [32, 42], [41, 33]], color, 2);
-  } else if (DOORS.includes(tile)) {
-    drawDoor(doorOpen(tile, devices), { r: '#dd867b', d: '#9aacbd', D: '#b2d775', G: '#f2b376' }[tile]);
-  } else if (tile === 'E') {
-    ctx.save();
-    ctx.shadowColor = '#60e4d4';
-    ctx.shadowBlur = 9;
-    rounded(8, 8, 48, 48, 6, '#174941', '#64e7d3', 1.5);
-    ctx.restore();
-    rounded(13, 13, 38, 38, 4, '#1c3d3e', '#54b7ac');
-    line([[23, 35], [39, 23], [39, 33]], '#a1f6e4', 2.6);
-    line([[30, 23], [39, 23]], '#a1f6e4', 2.6);
-    line([[24, 28], [24, 42], [41, 42], [41, 38]], '#76c9be', 1.5);
-  } else if (tile === 'F') {
-    rounded(7, 4, 50, 56, 4, '#25233a', '#a195c9', 1.5);
-    for (const x of [13, 22, 32, 42, 51]) line([[x, 8], [x, 56]], '#b7a7d9', 2);
-    for (const y of [19, 45]) line([[9, y], [55, y]], '#71698f', 3);
-  } else if (tile === 'Q') {
-    const on = devices.power.has(cell);
-    const color = on ? '#e5fc9d' : '#a8bd76';
-    rounded(6, 7, 52, 50, 6, '#293c36', color, 1.5);
-    rounded(13, 14, 38, 36, 4, '#1a2928', color + '70');
-    dot(32, 32, 12, '#6889475a');
-    bolt(31, 32, color);
-    for (const y of [12, 52]) dot(52, y, 2, color);
-  } else if (tile === 'S' || tile === 's') {
-    const broken = tile === 's';
-    rounded(5, 6, 54, 52, 4, broken ? '#212b36' : '#42382f', broken ? '#5b6975' : '#db9e69');
-    line([[13, 8], [25, 20], [21, 29], [38, 31], [35, 45], [51, 55]], broken ? '#718797' : '#f1bc86', 2);
-    line([[38, 31], [50, 25], [51, 16]], broken ? '#718797' : '#f1bc86', 1.5);
-    line([[21, 29], [13, 38], [9, 37]], broken ? '#718797' : '#f1bc86', 1.5);
-  } else if (tile === '!') {
-    rounded(7, 7, 50, 50, 5, '#4e2b27', '#a65945');
-    const shift = Math.sin(time * 5) * 3;
-    poly([[18, 46], [14, 34], [22, 28], [24, 36], [33 + shift, 16], [42, 26], [40, 34], [48, 28], [49, 43], [42, 49], [24, 49]], '#f98c60');
-    poly([[25, 46], [25, 38], [31, 43], [35, 30], [42, 42], [38, 48]], '#ffe299');
-  } else if (tile === 'f') {
-    for (const [x, y, size] of [[21, 44, 2], [26, 25, 3], [42, 39, 2], [36, 49, 2]]) {
-      dot(x, y, size, '#9aacb180');
-    }
+  if (y && state.tiles[cell - WIDTH] === '#') {
+    const side = ctx.createLinearGradient(0, 0, 0, 14);
+    side.addColorStop(0, '#080512bd');
+    side.addColorStop(1, '#08051200');
+    ctx.fillStyle = side;
+    ctx.fillRect(1, 1, 62, 15);
+  }
+  line([[6, 12], [6, 7], [10, 7]], '#b8a3db32', 1);
+  line([[54, 57], [57, 57], [57, 53]], '#b8a3db32', 1);
+  if (pattern === 2 || pattern === 10) {
+    for (const px of [25, 31, 37]) dot(px, 54, 1, '#ac94d635');
   }
 }
 
-function drawConnections(devices) {
+function drawDoor(progress, color, time) {
+  rounded(4, 8, 56, 49, 5, '#171122', color + 'a8', 1.6);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(8, 10, 48, 44);
+  ctx.clip();
+  const slide = 22 * progress;
+  for (const [sign, start] of [[-1, 8], [1, 32]]) {
+    const edge = start + slide * sign;
+    rounded(edge, 11, 24, 42, 2, color + '50', color + 'bb');
+    for (const y of [17, 26, 35, 44]) line([[edge + 2, y + 4], [edge + 22, y - 2]], color + '46', 3);
+  }
+  ctx.restore();
+  const signal = progress > .65 ? '#dafa8b' : color;
+  for (const x of [10, 54]) rounded(x - 3, 11, 6, 41, 2, '#352745', color + 'a0');
+  rounded(25, 9, 14, 4, 2, signal);
+  if (progress > .65) {
+    const pulse = Math.sin(time * 4) * 2;
+    line([[20 + pulse, 32], [42 + pulse, 32], [37 + pulse, 27]], '#d6f486a8', 2);
+    line([[42 + pulse, 32], [37 + pulse, 37]], '#d6f486a8', 2);
+  }
+}
+
+function drawPlate(tile, cell, devices) {
+  const active = devices.heavy.has(cell) || devices.normal.has(cell);
+  const color = tile === 'H' ? '#fa8a82' : '#bdd5e8';
+  halo(32, 32, 34, color + (active ? '94' : '38'));
+  rounded(3, 3, 58, 58, 8, '#211629', color + 'a0', 1.5);
+  rounded(8, 8, 48, 49, 7, color + (active ? '72' : '24'), color, 2);
+  rounded(13, 14, 38, 36, 5, null, color + '65');
+  for (const x of [8, 56]) for (const y of [8, 56]) dot(x, y, 2, color);
+  for (const y of [22, 30, 38]) line([[22, y], [32, y + 6], [42, y]], color, 2.5);
+}
+
+function drawExit(time) {
+  const pulse = 1.5 + Math.sin(time * 3);
+  halo(32, 32, 45, '#a3f3aa74');
+  rounded(5, 5, 54, 54, 9, '#12352e', '#9de8a2bd', 1.5);
+  rounded(10, 10, 44, 44, 10, '#1c4338', '#40745e', 1.5);
+  const arc = 9 + pulse;
+  ctx.beginPath();
+  ctx.arc(32, 32, 16 + pulse, 0, Math.PI * 2);
+  ctx.strokeStyle = '#b4f5bfa0';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  poly([[32, 32 - arc], [32 + arc, 32], [32, 32 + arc], [32 - arc, 32]], '#adf2a578', '#d1ffbe', 1.5);
+  dot(32, 32, 3.4, '#efffd1');
+  for (const [x, y] of [[10, 12], [53, 12], [10, 51], [53, 51]]) dot(x, y, 1.5, '#aef6b3');
+}
+
+function drawFixture(tile, cell, devices, time, now) {
+  if ('HP'.includes(tile)) {
+    drawPlate(tile, cell, devices);
+  } else if (DOORS.includes(tile)) {
+    const progress = doorMotion.has(cell) && !reducedMotion.matches
+      ? travel(doorMotion.get(cell), now) : Number(doorOpen(tile, devices));
+    drawDoor(progress, { r: '#f09291', d: '#abc2d8', D: '#d2ee7a', G: '#eeb184' }[tile], time);
+  } else if (tile === 'E') {
+    drawExit(time);
+  } else if (tile === 'F') {
+    rounded(6, 4, 52, 56, 5, '#29223e', '#b4a5d2', 1.6);
+    for (const x of [12, 22, 32, 42, 52]) {
+      rounded(x - 2, 7, 4, 49, 1.1, '#5e527b');
+      line([[x - 1, 8], [x - 1, 55]], '#c3afe8aa', 1.2);
+    }
+    for (const y of [17, 44]) line([[8, y], [56, y]], '#a28fc2', 3);
+  } else if (tile === 'Q') {
+    const on = devices.power.has(cell);
+    const color = on ? '#eeffab' : '#b8cd79';
+    halo(32, 32, 40, color + (on ? '94' : '33'));
+    rounded(6, 8, 52, 47, 5, '#293335', color + 'aa', 1.5);
+    rounded(13, 14, 38, 35, 5, '#172921', color + '72');
+    dot(32, 31, 12, color + '36');
+    bolt(32, 31, color);
+    for (const y of [14, 49]) dot(50, y, 2, color);
+  } else if (tile === 'S' || tile === 's') {
+    const broken = tile === 's';
+    const color = broken ? '#887e9d' : '#ecae7a';
+    rounded(4, 5, 56, 54, 5, broken ? '#262137' : '#4b323b', color + 'b0', 1.4);
+    const crack = [[15, 6], [28, 21], [23, 29], [42, 34], [35, 46], [54, 57]];
+    line(crack, '#120d20', 6);
+    line(crack, color, 1.7);
+    line([[42, 34], [50, 25], [53, 14]], color, 1.5);
+    line([[23, 29], [14, 40], [7, 37]], color, 1.5);
+  } else if (tile === '!') {
+    const drift = Math.sin(time * 6 + cell) * 3;
+    halo(32, 33, 42, '#ff8c5279');
+    rounded(8, 10, 48, 46, 7, '#532b36', '#ec825cac');
+    ctx.fillStyle = '#ff9860';
+    ctx.beginPath();
+    ctx.moveTo(17, 46);
+    ctx.bezierCurveTo(10, 29, 22, 28, 24, 22 + drift);
+    ctx.bezierCurveTo(28, 37, 27, 23, 36 + drift, 13);
+    ctx.bezierCurveTo(35, 30, 53, 29, 48, 46);
+    ctx.closePath();
+    ctx.fill();
+    poly([[22, 46], [24, 36], [31, 41], [36, 28 + drift], [44, 44], [38, 49]], '#ffda8d');
+    dot(24, 19 - drift, 2, '#ffb47d');
+  } else if (tile === 'f') {
+    for (const [x, y, r] of [[21, 44, 2], [26, 25, 3], [42, 39, 2], [36, 49, 2]]) dot(x, y, r, '#aa94b687');
+  }
+}
+
+function drawConnections(devices, time) {
   for (const cell of devices.energized) {
-    for (const step of STEPS) {
-      const next = offset(cell, step);
+    for (const vector of STEPS) {
+      const next = offset(cell, vector);
       if (!(devices.water.has(next) && devices.energized.has(next)) && !devices.power.has(next)) continue;
       const x = xAt(cell) * CELL + 32;
       const y = yAt(cell) * CELL + 32;
-      line([[x, y], [x + CELL * step[0], y + CELL * step[1]]], '#acffb280', 4);
-      line([[x, y], [x + CELL * step[0], y + CELL * step[1]]], '#d8fba7', 1.4);
+      const end = [x + CELL * vector[0], y + CELL * vector[1]];
+      line([[x, y], end], '#a4ffc955', 7);
+      line([[x, y], end], '#d6ffc8d5', 2);
+      const pulse = (time * 1.8 + cell / 5) % 1;
+      dot(x + pulse * CELL * vector[0], y + pulse * CELL * vector[1], 3, '#edffb1');
     }
   }
 }
 
-function drawWater(live, time) {
-  rounded(3, 4, 58, 56, 10, live ? '#164857' : '#163c57', live ? '#acedd8' : '#61b7e4', live ? 1.8 : 1.2);
-  for (const [i, y] of [14, 25, 38, 49].entries()) {
+function drawWater(live, time, cell) {
+  const color = live ? '#abfdd7' : '#68ddfd';
+  halo(32, 32, 41, color + '58');
+  rounded(3, 4, 58, 55, 11, live ? '#1c5356' : '#173c58', color, 1.8);
+  for (const [i, y] of [13, 23, 39, 50].entries()) {
+    const wave = 3.7 * Math.sin(time * 4 + cell + i);
     ctx.beginPath();
     ctx.moveTo(8, y);
-    ctx.bezierCurveTo(24, y - 9 + 3 * Math.sin(time * 3 + i), 39, y + 9, 56, y - 1);
-    ctx.strokeStyle = live ? '#99fbd890' : '#62c3ea67';
-    ctx.lineWidth = 1.6;
+    ctx.bezierCurveTo(22, y - 8 + wave, 40, y + 10 - wave, 56, y - 1);
+    ctx.strokeStyle = color + (i % 2 ? '7d' : 'ad');
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   }
-  rounded(9, 20, 46, 24, 5, '#102737db');
-  if (live) bolt(52, 12, '#e5fc9d');
+  if (live) {
+    bolt(52, 13, '#ecffc6');
+    const x = 12 + (time * 23 + cell) % 35;
+    line([[x - 6, 48], [x - 3, 44], [x, 49], [x + 4, 45]], '#edffd6', 1.6);
+  }
 }
 
-function drawBox(box, devices, time, selected) {
+function drawBox(box, devices, time) {
   const unit = UNITS[box.unit];
   const small = box.unit === 'mm';
-  const live = devices.energized.has(box.cell);
   if (box.unit === 'L') {
-    drawWater(live, time);
+    drawWater(devices.energized.has(box.cell), time, box.cell);
+    rounded(9, 22, 46, 20, 5, '#10283add');
   } else if (box.bridge) {
-    rounded(4, 15, 56, 34, 5, '#594d37', '#dec367', 1.6);
-    for (const x of [12, 20, 43, 51]) line([[x, 17], [x, 47]], '#dbbc6a70', 2);
-    for (const x of [8, 56]) line([[x, 20], [x, 44]], '#f7dc90', 2);
+    rounded(4, 14, 56, 36, 5, '#574735', '#edd186', 1.7);
+    for (const x of [10, 17, 24, 40, 47, 54]) line([[x, 17], [x, 47]], '#e4c47378', 2.5);
+    rounded(8, 24, 48, 17, 4, '#292334df');
   } else {
-    const size = { kg: 51, t: 56, mm: 32, cm: 45, v: 49 }[box.unit];
-    const x = (CELL - size) / 2;
+    const size = { kg: 50, t: 54, mm: 30, cm: 46, v: 49 }[box.unit];
+    const x = (64 - size) / 2;
+    const color = unit.edge;
     const face = ctx.createLinearGradient(0, x, 0, x + size);
     face.addColorStop(0, unit.fill);
-    face.addColorStop(1, '#182331');
-    rounded(x + 1, x + 4, size, size, 6, '#070e17a0');
-    rounded(x, x, size, size, 6, face, unit.edge, 1.65);
-    if (!small) {
-      rounded(x + 4, x + 4, size - 8, size - 8, 3, null, unit.edge + '77');
-      for (const a of [x + 6, x + size - 6]) {
-        for (const b of [x + 6, x + size - 6]) dot(a, b, 1.65, unit.edge);
+    face.addColorStop(1, '#21152e');
+    rounded(x - .5, x + 3.5, size + 1, size, 7, '#0b0715bd');
+    rounded(x, x + 4, size, size, 6, '#1a1226', color + 'a0', 1.2);
+    rounded(x, x - 2, size, size, 6, face, color, 1.8);
+    rounded(x + 4, x + 2, size - 8, size - 8, 4, null, color + '7a', 1.3);
+    if (small) {
+      dot(32, 23, 3, '#ebd6ff');
+      rounded(10, 32, 44, 15, 4, '#211831', color + 'ac');
+    } else {
+      for (const a of [x + 7, x + size - 7]) {
+        for (const b of [x + 5, x + size - 8]) dot(a, b, 1.65, color);
       }
-    }
-    if (box.unit === 't') {
-      for (const y of [13, 51]) line([[13, y], [51, y]], '#e69f8f77', 2);
+      for (const y of [x + 13, x + size - 14]) line([[x + 9, y], [x + size - 9, y]], color + '69', box.unit === 't' ? 2.2 : 1);
     }
     if (box.unit === 'v') {
-      ctx.save();
-      ctx.shadowBlur = 6 + 5 * Math.sin(time * 5);
-      ctx.shadowColor = unit.color;
+      halo(32, 21, 18, unit.color + (Math.sin(time * 5) > 0 ? 'a8' : '62'));
       bolt(32, 20, unit.color);
-      ctx.restore();
     }
   }
-
   ctx.fillStyle = unit.color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const size = small ? 10 : box.unit === 'v' ? 15 : 17;
-  ctx.font = '800 ' + size + 'px Consolas, "Liberation Mono", monospace';
-  ctx.fillText('100' + box.unit, 32, box.unit === 'v' ? 42 : 33);
-
-  if (selected) {
-    ctx.save();
-    ctx.shadowColor = '#6be6e2';
-    ctx.shadowBlur = 8 + Math.sin(time * 4) * 2;
-    const corner = '#8efef4';
-    for (const [a, b] of [[4, 4], [60, 4], [4, 60], [60, 60]]) {
-      const dx = a === 4 ? 1 : -1, dy = b === 4 ? 1 : -1;
-      line([[a + 12 * dx, b], [a, b], [a, b + 12 * dy]], corner, 2.5);
-    }
-    ctx.restore();
-    poly([[32, 1], [37, 5], [32, 9], [27, 5]], '#8efef4');
-  }
+  ctx.font = '900 ' + (small ? 13 : 17) + 'px Consolas, "Liberation Mono", monospace';
+  ctx.fillText('100' + box.unit, 32, box.unit === 'v' || small ? 40 : 33);
 }
 
-function drawPlayer(facing, sharesCell) {
+function drawReticle(time, primary) {
+  const size = primary ? 4 + Math.sin(time * 5) * 1.5 : 7;
+  const color = primary ? '#e8ffad' : '#c0b3f5a0';
+  const far = 64 - size;
   ctx.save();
-  const center = sharesCell ? [16, 48] : [32, 32];
-  ctx.translate(...center);
-  if (sharesCell) ctx.scale(.59, .59);
-  const edge = '#bff9ef';
-  ctx.shadowColor = '#52edd79b';
-  ctx.shadowBlur = 12;
-  rounded(-21, -19, 42, 42, 10, '#0e2630', '#54c3bd', 1.8);
-  ctx.shadowBlur = 0;
-  const body = ctx.createLinearGradient(0, -20, 0, 20);
-  body.addColorStop(0, '#8dfbef');
-  body.addColorStop(1, '#42b8b8');
-  rounded(-17, -18, 34, 34, 8, body, edge, 1.3);
-  rounded(-12, -12, 24, 15, 4, '#12313e');
-  const [dx, dy] = DIRECTIONS[facing];
-  for (const x of [-4, 4]) dot(x + dx * 2, -5 + dy * 2, 2.05, '#a7fae9');
-  line([[-6, 10], [6, 10]], '#1f666e', 2);
+  if (primary) {
+    ctx.shadowColor = '#d2ff82';
+    ctx.shadowBlur = 11;
+  }
+  for (const [a, b] of [[size, size], [far, size], [size, far], [far, far]]) {
+    const dx = a === size ? 1 : -1;
+    const dy = b === size ? 1 : -1;
+    const length = primary ? 12 : 6;
+    line([[a + length * dx, b], [a, b], [a, b + length * dy]], color, primary ? 2.8 : 1.6);
+  }
+  if (primary) {
+    poly([[32, 0], [37, 5], [32, 10], [27, 5]], color);
+  }
   ctx.restore();
 }
 
-function atCell(cell, draw) {
+function drawPlayer(facing, sharesCell, now, moving) {
   ctx.save();
-  ctx.translate(xAt(cell) * CELL, yAt(cell) * CELL);
+  const lift = moving ? -Math.sin(moving * Math.PI) * 3.5 : 0;
+  const [dx, dy] = DIRECTIONS[facing];
+  const nudge = blocked && !reducedMotion.matches ? Math.sin(Math.PI * ratioAt(blocked, now)) * 5 : 0;
+  const x = (sharesCell ? 15 : 32) + dx * nudge;
+  const y = (sharesCell ? 50 : 32) + dy * nudge;
+  ctx.translate(x, y);
+  if (sharesCell) ctx.scale(.58, .58);
+  halo(0, 10, 33, '#ccf27866');
+  rounded(-18, 10, 36, 15, 6, '#100c1ee0');
+  ctx.translate(0, lift);
+  for (const foot of [-14, 5]) rounded(foot, 11, 10, 9, 3, '#809749', '#dcf991', 1.2);
+  rounded(-22, -6, 6, 15, 2, '#746a67', '#cfc5a5');
+  rounded(16, -6, 6, 15, 2, '#746a67', '#cfc5a5');
+  const shell = ctx.createLinearGradient(0, -23, 0, 16);
+  shell.addColorStop(0, '#f4ffc3');
+  shell.addColorStop(.44, '#d4f67e');
+  shell.addColorStop(1, '#8aae49');
+  rounded(-18, -21, 36, 37, 9, shell, '#f0ffbf', 1.5);
+  rounded(-13, -14, 26, 17, 6, '#372554', '#695a83', 1.2);
+  for (const eye of [-5, 5]) rounded(eye - 1 + dx * 2, -10 + dy * 2, 3, 7, 1, '#eaffad');
+  line([[-6, 9], [6, 9]], '#5a703c', 2);
+  line([[-10, -18], [4, -18]], '#fffcdfb0', 1.5);
+  line([[7, -21], [11, -26]], '#f1f5ad', 1.4);
+  dot(12, -27, 2.65, '#edffd1');
+  ctx.restore();
+}
+
+const motion = new Map();
+const doorMotion = new Map();
+let sparks = [];
+let blocked = null;
+let backKey = '';
+const ratioAt = (effect, time) => Math.max(0, Math.min(1, (time - effect.start) / effect.duration));
+const ease = ratio => 1 - (1 - ratio) ** 3;
+const travel = (effect, time) => effect.from + (effect.to - effect.from) * ease(ratioAt(effect, time));
+const coord = cell => [xAt(cell) * CELL, yAt(cell) * CELL];
+
+function position(key, cell, now) {
+  const tween = motion.get(key);
+  if (!tween || reducedMotion.matches) return coord(cell);
+  const [x, y] = tween.from;
+  const [nextX, nextY] = tween.to;
+  const t = ease(ratioAt(tween, now));
+  return [x + (nextX - x) * t, y + (nextY - y) * t];
+}
+
+function addSpark(cell, color, kind, now) {
+  if (reducedMotion.matches) return;
+  const count = kind === 'win' ? 25 : kind === 'push' ? 5 : 14;
+  sparks.push({ cell, color, kind, count, start: now, duration: kind === 'win' ? 950 : kind === 'push' ? 200 : 420 });
+}
+
+function transition(before, after, beforeDevices, afterDevices, unit) {
+  if (reducedMotion.matches) return;
+  const now = performance.now();
+  if (before.player !== after.player) {
+    motion.set('player', { from: position('player', before.player, now), to: coord(after.player), start: now, duration: 124 });
+  }
+  for (const box of before.boxes) {
+    const next = after.boxes.find(item => item.id === box.id);
+    if (!next) {
+      motion.delete(box.id);
+      continue;
+    }
+    if (next.cell !== box.cell) {
+      motion.set(box.id, { from: position(box.id, box.cell, now), to: coord(next.cell), start: now, duration: 139 });
+      addSpark(next.cell, UNITS[next.unit].edge, 'push', now);
+    }
+  }
+  if (unit) {
+    const box = before.boxes.find(item => item.id === before.target);
+    if (box) addSpark(box.cell, UNITS[unit].color, 'cast', now);
+  }
+  for (const [cell, tile] of after.tiles.entries()) {
+    if (!DOORS.includes(tile)) continue;
+    const isOpen = doorOpen(tile, afterDevices);
+    const wasOpen = doorOpen(tile, beforeDevices);
+    if (isOpen === wasOpen) continue;
+    const current = doorMotion.get(cell);
+    doorMotion.set(cell, { from: current ? travel(current, now) : Number(wasOpen), to: Number(isOpen), start: now, duration: 330 });
+    if (isOpen) addSpark(cell, '#d8ff99', 'door', now);
+  }
+}
+
+function clearEffects() {
+  motion.clear();
+  doorMotion.clear();
+  sparks = [];
+  blocked = null;
+}
+
+function drawSparks(now) {
+  sparks = sparks.filter(effect => ratioAt(effect, now) < 1);
+  for (const effect of sparks) {
+    const { cell, color, kind, count } = effect;
+    const [x, y] = coord(cell);
+    const t = ratioAt(effect, now);
+    const spread = kind === 'win' ? 124 : kind === 'push' ? 23 : 55;
+    ctx.save();
+    ctx.translate(x + 32, y + 32);
+    ctx.globalAlpha = (1 - t) ** .8;
+    if (kind !== 'push') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 11 + ease(t) * spread, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3 * (1.1 - t);
+      ctx.stroke();
+      halo(0, 0, 38 + t * 35, color + '64');
+    }
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + t * (i % 2 ? .22 : -.16);
+      const r = 13 + ease(t) * spread * (.4 + (i % 5) * .15);
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i % 3) dot(px, py, (i % 3 + 1) * (1 - t / 2), color);
+      else line([[px - Math.cos(a) * 7, py - Math.sin(a) * 7], [px, py]], color, 1.8);
+    }
+    ctx.restore();
+  }
+}
+
+function at(position, draw) {
+  ctx.save();
+  ctx.translate(...position);
   draw();
   ctx.restore();
 }
 
-function paint(time = 0) {
-  const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.round(WIDTH * CELL * ratio);
-  const height = Math.round(HEIGHT * CELL * ratio);
+function paint(now = 0) {
+  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.round(WIDTH * CELL * scale);
+  const height = Math.round(HEIGHT * CELL * scale);
+  const scaleX = width / (WIDTH * CELL);
+  const scaleY = height / (HEIGHT * CELL);
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
   }
-  ctx.setTransform(canvas.width / (WIDTH * CELL), 0, 0, canvas.height / (HEIGHT * CELL), 0, 0);
-  const sceneTime = reducedMotion.matches ? 0 : time / 1000;
-  for (const [cell, tile] of state.tiles.entries()) atCell(cell, () => drawTile(tile, cell, devices, sceneTime));
-  drawConnections(devices);
-  for (const box of state.boxes.filter(box => box.unit === 'L')) {
-    if (boxAt(state, box.cell)?.bridge) atCell(box.cell, () => drawWater(devices.energized.has(box.cell), sceneTime));
-    else atCell(box.cell, () => drawBox(box, devices, sceneTime, box.id === state.target));
+  const key = levelIndex + '/' + width + '/' + height;
+  if (backKey !== key) {
+    backKey = key;
+    background.width = width;
+    background.height = height;
+    ctx = background.getContext('2d');
+    ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    const palette = PALETTES[levelIndex];
+    for (const [cell, tile] of state.tiles.entries()) at(coord(cell), () => ground(tile, cell, palette));
+    ctx = boardContext;
   }
-  for (const box of state.boxes.filter(box => box.unit !== 'L')) {
-    atCell(box.cell, () => drawBox(box, devices, sceneTime, box.id === state.target));
+  ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+  ctx.drawImage(background, 0, 0, WIDTH * CELL, HEIGHT * CELL);
+  const time = reducedMotion.matches ? 0 : now / 1000;
+  for (const [cell, tile] of state.tiles.entries()) {
+    if (tile !== '#' && tile !== '.') at(coord(cell), () => drawFixture(tile, cell, devices, time, now));
   }
-  atCell(state.player, () => drawPlayer(state.facing, !!boxAt(state, state.player)));
+  drawConnections(devices, time);
+  for (const box of state.boxes) {
+    if (box.unit !== 'L') continue;
+    const hasBridge = boxAt(state, box.cell)?.bridge;
+    at(coord(box.cell), () => hasBridge ? drawWater(devices.energized.has(box.cell), time, box.cell) : drawBox(box, devices, time));
+  }
+  for (const box of state.boxes) {
+    if (box.unit !== 'L') at(position(box.id, box.cell, now), () => drawBox(box, devices, time));
+  }
+  if (!won) {
+    for (const box of selectable(state)) at(position(box.id, box.cell, now), () => drawReticle(time, box.id === state.target));
+  }
+  const tween = motion.get('player');
+  const moving = tween && !reducedMotion.matches ? ratioAt(tween, now) : 0;
+  at(position('player', state.player, now), () => drawPlayer(blocked?.direction ?? state.facing, !!boxAt(state, state.player), now, moving));
+  drawSparks(now);
+  if (blocked && ratioAt(blocked, now) === 1) blocked = null;
 }
 
 let frame = 0;
-let lastFrame = -Infinity;
+let lastPaint = -Infinity;
 function animate(time) {
   frame = 0;
   if (document.hidden || reducedMotion.matches) return;
-  if (time - lastFrame >= 32) {
+  const active = sparks.length || blocked
+    || [...motion.values(), ...doorMotion.values()].some(effect => ratioAt(effect, time) < 1);
+  if (active || time - lastPaint >= 30) {
     paint(time);
-    lastFrame = time;
+    lastPaint = time;
   }
   frame = requestAnimationFrame(animate);
 }
@@ -882,6 +1170,49 @@ function animate(time) {
 function refreshBoard() {
   paint(performance.now());
   if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(animate);
+}
+
+const SOUND_NOTES = {
+  move: [[172, 0, .05, 'sine', .035, 108]],
+  push: [[115, 0, .09, 'triangle', .105, 64], [187, .017, .05, 'sine', .045, 105]],
+  block: [[108, 0, .075, 'triangle', .045, 65]],
+  kg: [[440, 0, .095, 'triangle', .075], [523, .054, .13, 'sine', .07]],
+  t: [[130, 0, .17, 'triangle', .13, 49], [277, .035, .15, 'sine', .06, 120]],
+  mm: [[784, 0, .09, 'sine', .08], [1175, .045, .14, 'triangle', .06]],
+  cm: [[392, 0, .09, 'triangle', .075], [659, .07, .14, 'sine', .065]],
+  L: [[493, 0, .1, 'sine', .088, 277], [622, .065, .14, 'sine', .07, 349]],
+  v: [[261, 0, .12, 'triangle', .085, 523], [659, .055, .16, 'triangle', .06, 880]],
+  door: [[330, .09, .18, 'triangle', .07], [523, .17, .19, 'sine', .075]],
+  undo: [[440, 0, .08, 'sine', .06, 294], [294, .06, .07, 'triangle', .05]],
+  win: [[523, 0, .2, 'triangle', .09], [659, .095, .21, 'sine', .09], [784, .19, .24, 'triangle', .08], [1047, .295, .39, 'sine', .09]]
+};
+let audio;
+let soundOn = true;
+try { soundOn = localStorage.getItem('unit-shift-sound') !== 'off'; } catch { /* Private mode. */ }
+
+function cue(name) {
+  if (!soundOn) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    audio ??= new Audio();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const start = audio.currentTime;
+    for (const [frequency, delay, duration, wave, volume, end] of SOUND_NOTES[name]) {
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      const time = start + delay;
+      oscillator.type = wave;
+      oscillator.frequency.setValueAtTime(frequency, time);
+      if (end) oscillator.frequency.exponentialRampToValueAtTime(end, time + duration);
+      gain.gain.setValueAtTime(.001, time);
+      gain.gain.exponentialRampToValueAtTime(volume, time + .012);
+      gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(time);
+      oscillator.stop(time + duration + .02);
+    }
+  } catch { /* Audio stays optional if the browser blocks it. */ }
 }
 
 const storageKey = 'unit-shift-cleared-v1';
@@ -918,13 +1249,14 @@ function buildLevelButtons() {
 }
 
 function buildLevelPanel(level) {
-  $('level-number').textContent = '关卡 ' + String(levelIndex + 1).padStart(2, '0') + ' / 05';
+  $('level-number').textContent = String(levelIndex + 1).padStart(2, '0');
   $('level-name').textContent = level.name;
+  $('arena').style.setProperty('--sector', PALETTES[levelIndex].accent);
   $('goal').textContent = level.goal;
   $('hint').hidden = true;
   $('hint').textContent = level.hint;
   $('hint-button').setAttribute('aria-expanded', 'false');
-  $('hint-button').textContent = '查看提示';
+  $('hint-button').textContent = '提示';
   $('mm-control').hidden = !level.stock.mm;
   $('push-mode').hidden = !level.stock.mm;
   $('push-mode').setAttribute('aria-pressed', 'false');
@@ -959,13 +1291,16 @@ function buildLevelPanel(level) {
     button.style.setProperty('--spectrum', info.hue);
     button.title = info.rule;
     button.setAttribute('aria-keyshortcuts', index + 1);
-    button.innerHTML = '<kbd></kbd><span><span class="skill-name"><b></b><small></small></span><span class="skill-rule"></span></span><span class="charge"></span>';
+    button.innerHTML = '<span class="unit-glyph" aria-hidden="true"></span><span><span class="skill-name"><b></b><small></small></span><span class="skill-rule"></span></span><span class="skill-meta"><kbd></kbd><span class="charge"></span><span class="charge-pips" aria-hidden="true"></span></span>';
+    button.querySelector('.unit-glyph').textContent = GLYPHS[unit];
     button.querySelector('kbd').textContent = index + 1;
     button.querySelector('b').textContent = unit;
     button.querySelector('small').textContent = info.name;
     button.querySelector('.skill-rule').textContent = info.short;
     button.addEventListener('click', () => playCast(unit));
-    return { unit, button, charge: button.querySelector('.charge') };
+    const pips = Array.from({ length: level.stock[unit] }, () => document.createElement('i'));
+    button.querySelector('.charge-pips').append(...pips);
+    return { unit, button, charge: button.querySelector('.charge'), pips };
   });
   $('skills').replaceChildren(...skillButtons.map(skill => skill.button));
 }
@@ -985,21 +1320,23 @@ function taskDone(kind, level) {
   }
 }
 
-function update() {
+function update(nextDevices = mechanisms(state)) {
   const level = LEVELS[levelIndex];
   const target = state.boxes.find(box => box.id === state.target);
   const options = selectable(state).length;
-  devices = mechanisms(state);
+  devices = nextDevices;
   $('turns').textContent = String(state.turns).padStart(2, '0');
   $('undo').disabled = historyStack.length === 0;
   $('feedback').dataset.ready = !!target;
-  $('feedback').textContent = message || (won ? '已通关。可撤销一步或重置关卡。' : target
-    ? '已选中 100' + target.unit + ' · 按数字键施法改变单位'
-    : '移动到箱子上、下、左或右的一格即可施法');
+  let prompt = '靠近箱子即可改变单位';
+  if (target) prompt = '已选中 100' + target.unit + ' · 按数字键或点击下方卡片施法';
+  if (levelIndex === 0 && state.turns === 0) prompt = '已选中 100kg · 按 2 或点击毫米卡片缩小它';
+  $('feedback').textContent = message || (won ? '出口已抵达' : prompt);
   $('tab-hint').hidden = options < 2 || won;
-  $('unit-caption').textContent = target ? '当前目标 · 100' + target.unit : '靠近箱子后选择单位';
-  for (const { unit, button, charge } of skillButtons) {
+  $('unit-caption').textContent = '数字键 1–' + skillButtons.length;
+  for (const { unit, button, charge, pips } of skillButtons) {
     charge.textContent = state.stock[unit] + ' 次';
+    pips.forEach((pip, index) => { pip.dataset.ready = index < state.stock[unit]; });
     button.disabled = state.stock[unit] === 0;
     button.setAttribute('aria-label', UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + UNITS[unit].rule);
   }
@@ -1025,6 +1362,7 @@ function focusBoard() {
 
 function loadLevel(index, feedback = '') {
   if ($('win').open) $('win').close();
+  clearEffects();
   levelIndex = index;
   state = createState(LEVELS[levelIndex]);
   syncTarget(state);
@@ -1044,6 +1382,8 @@ function notify(feedback) {
 
 function finishLevel() {
   won = true;
+  addSpark(state.player, '#dfff9d', 'win', performance.now());
+  cue('win');
   if (!record[levelIndex] || state.turns < record[levelIndex]) {
     record[levelIndex] = state.turns;
     try { localStorage.setItem(storageKey, JSON.stringify(record)); } catch { /* Play still works offline. */ }
@@ -1055,26 +1395,64 @@ function finishLevel() {
   $('win-detail').textContent = LEVELS[levelIndex].name + ' · ' + state.turns + ' 步完成';
   $('next').textContent = last ? (all ? '重玩第一关' : '挑战未完成关卡') : '进入下一关';
   $('next').onclick = () => loadLevel(last ? Math.max(unfinished, 0) : levelIndex + 1);
-  $('win').showModal();
-  $('next').focus();
+  const completed = state;
+  const show = () => {
+    if (!won || state !== completed) return;
+    if ($('guide').open) $('guide').close();
+    $('win').showModal();
+    $('next').focus();
+  };
+  if (reducedMotion.matches) show();
+  else setTimeout(show, 380);
 }
 
-function commit(result) {
-  historyStack.push(state);
+function commit(result, unit = '') {
+  const before = state;
+  const previousDevices = devices;
+  historyStack.push(before);
   state = result;
-  message = '';
+  const nextDevices = mechanisms(state);
+  blocked = null;
+  transition(before, state, previousDevices, nextDevices, unit);
+  const gateOpened = state.tiles.some(tile => DOORS.includes(tile)
+    && !doorOpen(tile, previousDevices) && doorOpen(tile, nextDevices));
+  const movedBox = before.boxes.some(box => !state.boxes.some(next => next.id === box.id && next.cell === box.cell));
+  cue(unit || (movedBox ? 'push' : 'move'));
+  if (gateOpened) cue('door');
+  message = gateOpened ? '机关已接通 · 门开了' : '';
+  if (unit && !gateOpened) {
+    const changed = state.boxes.find(box => box.id === before.target);
+    if (levelIndex === 0 && unit === 'mm') message = '已转为 100mm · 按方向键跨过去';
+    else if (changed) message = '已转为 100' + unit + ' · ' + UNITS[unit].short;
+  }
+  if (state.boxes.some(box => box.bridge && !before.boxes.some(old => old.id === box.id && old.bridge))) {
+    message = '浮桥搭成 · 可以走过去';
+  }
   const level = LEVELS[levelIndex];
-  if (cleared(level, state)) finishLevel();
+  if (cleared(level, state, nextDevices)) {
+    message = '';
+    finishLevel();
+  }
   else if (state.tiles[state.player] === 'E') {
     message = level.needsBridge ? '出口已到达。请先搭成浮桥。' : '出口已到达。请先接通两格导电水路。';
   }
-  update();
+  update(nextDevices);
 }
 
 function playMove(direction, pushSmall = false) {
   if (won) return;
   const result = move(state, direction, pushSmall);
-  if (result) commit(result);
+  if (result) {
+    commit(result);
+  } else {
+    const now = performance.now();
+    if (!blocked || now - blocked.start > 110) {
+      blocked = { direction, start: now, duration: 132 };
+      cue('block');
+    }
+    const box = boxAt(state, offset(state.player, DIRECTIONS[direction]));
+    if (box?.unit === 't') notify('100t 无法推动 · 试着从旁边绕过去');
+  }
 }
 
 function playCast(unit) {
@@ -1085,16 +1463,22 @@ function playCast(unit) {
   if (target.unit === unit) return notify('箱子已经是 100' + unit);
   const result = cast(state, unit);
   if (!result) return notify('请先把毫米箱推出铁栅栏');
-  commit(result);
+  const skill = skillButtons.find(item => item.unit === unit);
+  skill.button.classList.remove('is-casting');
+  void skill.button.offsetWidth;
+  skill.button.classList.add('is-casting');
+  commit(result, unit);
   if (!won) focusBoard();
 }
 
 function undo() {
   if (!historyStack.length) return;
   if ($('win').open) $('win').close();
+  clearEffects();
   state = historyStack.pop();
   won = false;
   message = '';
+  cue('undo');
   update();
   focusBoard();
 }
@@ -1114,39 +1498,89 @@ function pointedBox(event) {
   const bounds = canvas.getBoundingClientRect();
   const x = Math.floor((event.clientX - bounds.left) / bounds.width * WIDTH);
   const y = Math.floor((event.clientY - bounds.top) / bounds.height * HEIGHT);
+  if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return null;
   const cell = indexAt(x, y);
   return selectable(state).find(box => box.cell === cell);
 }
 
+let swipe;
+let lastSwipe = -Infinity;
+canvas.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'mouse' || !event.isPrimary) return;
+  swipe = { x: event.clientX, y: event.clientY };
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointercancel', () => { swipe = null; });
+canvas.addEventListener('pointerup', event => {
+  if (!swipe || !event.isPrimary) return;
+  const dx = event.clientX - swipe.x;
+  const dy = event.clientY - swipe.y;
+  swipe = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  lastSwipe = performance.now();
+  const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  playMove(direction, pushMode);
+});
 canvas.addEventListener('pointermove', event => {
   canvas.style.cursor = pointedBox(event) ? 'pointer' : 'default';
 });
 canvas.addEventListener('click', event => {
+  if (performance.now() - lastSwipe < 220) return;
   const box = pointedBox(event);
   if (box) targetBox(box.id);
   focusBoard();
 });
 $('undo').addEventListener('click', undo);
 $('reset').addEventListener('click', reset);
+$('guide-button').addEventListener('click', () => $('guide').showModal());
+$('guide-close').addEventListener('click', () => $('guide').close());
+$('guide').addEventListener('close', focusBoard);
 $('review').addEventListener('click', () => $('win').close());
 $('win').addEventListener('close', () => focusBoard());
+
+function syncSound() {
+  $('sound').setAttribute('aria-pressed', soundOn);
+  $('sound').title = soundOn ? '关闭音效' : '开启音效';
+  $('sound').firstElementChild.textContent = soundOn ? '♪' : '×';
+}
+
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem('unit-shift-sound', soundOn ? 'on' : 'off'); } catch { /* Storage is optional. */ }
+  syncSound();
+  if (soundOn) cue('kg');
+  else if (audio) audio.suspend().catch(() => {});
+  focusBoard();
+});
 $('hint-button').addEventListener('click', () => {
   const show = $('hint').hidden;
   $('hint').hidden = !show;
   $('hint-button').setAttribute('aria-expanded', show);
-  $('hint-button').textContent = show ? '收起提示' : '查看提示';
+  $('hint-button').textContent = show ? '收起提示' : '提示';
 });
 for (const button of document.querySelectorAll('[data-direction]')) {
-  button.addEventListener('click', () => playMove(button.dataset.direction, pushMode));
+  let lastTouch = -Infinity;
+  button.addEventListener('pointerup', event => {
+    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    const bounds = button.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right
+      || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+    lastTouch = performance.now();
+    playMove(button.dataset.direction, pushMode);
+  });
+  button.addEventListener('click', event => {
+    if (event.detail && event.pointerType !== 'mouse' && performance.now() - lastTouch < 700) return;
+    playMove(button.dataset.direction, pushMode);
+  });
 }
 $('push-mode').addEventListener('click', () => {
   pushMode = !pushMode;
   $('push-mode').setAttribute('aria-pressed', pushMode);
-  notify(pushMode ? '推毫米模式已开启 · 用方向按钮推动' : '');
+  notify(pushMode ? '推毫米模式已开启 · 滑动或按方向按钮推动' : '');
 });
 
 document.addEventListener('keydown', event => {
-  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if ($('guide').open || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'z' || key === 'r') {
     event.preventDefault();
@@ -1186,6 +1620,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('visibilitychange', refreshBoard);
 reducedMotion.addEventListener('change', refreshBoard);
 window.addEventListener('resize', refreshBoard);
+syncSound();
 buildLevelButtons();
 loadLevel(0);
 </script>
