@@ -20,6 +20,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  .goal[hidden], .hint[hidden] { display: block !important; visibility: hidden; }
   body {
     margin: 0; min-width: 300px; min-height: 100svh; color: var(--ink);
     background:
@@ -173,6 +174,7 @@
   .system-button:disabled { opacity: .52; }
   .system-button span { display: flex; align-items: center; gap: 2px; }
   .system-button kbd { min-width: 0; padding: 0 2px; min-height: 0; background: #c7bec3; border-color: #a799a2; color: #42374a; font-size: 9px; }
+  #hint-button { inline-size: 4.5em; }
   .spell-bank { display: grid; justify-items: center; gap: 4px; justify-self: end; }
   .skills {
     position: relative; display: grid; grid-template: repeat(3, var(--spell-key)) / repeat(3, var(--spell-key));
