@@ -20,7 +20,6 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  .goal[hidden], .hint[hidden] { display: block !important; visibility: hidden; }
   body {
     margin: 0; min-width: 300px; min-height: 100svh; color: var(--ink);
     background:
@@ -210,6 +209,14 @@
   .spell-charge[data-spent] { background: transparent; border: 1px solid #f5deeb88; }
   .units-title { line-height: 1.25; }
   .hint { margin: 4px 0 7px; padding: 7px 10px; border: 1px solid #ad9bae; border-radius: 8px; background: #efebe3; color: #473851; font-size: 13px; line-height: 1.55; }
+  :is(.goal, .hint) { opacity: 1; clip-path: inset(0); }
+  :is(.goal, .hint)[hidden] { display: block !important; visibility: hidden; opacity: 0; clip-path: inset(0 100% 0 0); }
+  :is(.goal, .hint)[data-hint-motion] {
+    transition: opacity .24s ease-out, clip-path .32s cubic-bezier(.18, .7, .28, 1), visibility 0s;
+  }
+  :is(.goal, .hint)[data-hint-motion][hidden] {
+    transition: opacity .16s ease-in, clip-path .22s ease-in, visibility 0s linear .22s;
+  }
   .speaker { margin: 3px 14px 0 auto; width: 80px; height: 15px; display: flex; gap: 5px; align-items: end; transform: rotate(-18deg); }
   .speaker i { display: block; width: 6px; height: 12px; border-radius: 4px; background: #7d7279; box-shadow: inset 1px 2px #534853, 1px 1px #f5efe8; }
   .speaker i:nth-child(2n) { height: 14px; }
@@ -1807,9 +1814,12 @@ function unitDescription(unit) {
   return UNITS[unit];
 }
 
-function setHintVisible(visible) {
-  $('goal').hidden = !visible;
-  $('hint').hidden = !visible;
+function setHintVisible(visible, animate = false) {
+  for (const panel of [$('goal'), $('hint')]) {
+    panel.toggleAttribute('data-hint-motion', animate);
+    panel.hidden = !visible;
+    panel.setAttribute('aria-hidden', !visible);
+  }
   $('hint-button').setAttribute('aria-expanded', visible);
   $('hint-button').firstElementChild.textContent = visible ? '收起提示' : '提示';
   canvas.setAttribute('aria-describedby', visible ? 'goal feedback' : 'feedback');
@@ -2162,7 +2172,7 @@ $('sound').addEventListener('click', () => {
   else if (audio) audio.suspend().catch(() => {});
   focusBoard();
 });
-$('hint-button').addEventListener('click', () => setHintVisible($('goal').hidden));
+$('hint-button').addEventListener('click', () => setHintVisible($('goal').hidden, true));
 
 const directionButtons = Object.fromEntries(
   [...document.querySelectorAll('[data-direction]')].map(button => [button.dataset.direction, button])
