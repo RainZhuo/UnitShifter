@@ -105,7 +105,11 @@
   .chapter { padding: 5px 10px 6px; background: linear-gradient(#c5ce9a, #adb982); border-bottom: 1px solid #6b7850; }
   h1 { display: flex; align-items: center; gap: 7px; font-size: clamp(17px, 2.65vw, 23px); font-weight: 900; line-height: 1.18; letter-spacing: -.045em; }
   .level-number { min-width: 26px; padding: 2px 4px; border-radius: 3px; color: #e5edbd; background: #425337; font: 800 13px var(--mono); text-align: center; }
-  .goal { margin-top: 3px; font-size: 12px; line-height: 1.25; font-weight: 700; color: #39462d; }
+  .clue {
+    display: flex; align-items: baseline; gap: 6px; margin-top: 3px;
+    font-size: 13px; line-height: 1.4; font-weight: 750; color: #35452a;
+  }
+  .clue::before { content: ''; flex: 0 0 5px; height: 5px; align-self: center; background: #53673b; transform: rotate(45deg); }
   .arena { --sector: #9ba974; background: #36422f; }
   .stage {
     position: relative; display: grid; place-items: center; padding: 4px; touch-action: none;
@@ -168,7 +172,7 @@
     content: ''; display: block; width: 35px; height: 11px; transform: rotate(-13deg); border: 1px solid #625866; border-radius: 8px;
     background: linear-gradient(#938793, #68606e); box-shadow: inset 0 1px #d2c4cc, 0 2px #b0a4ac;
   }
-  .system-button:hover:not(:disabled)::before, .system-button[aria-expanded="true"]::before { background: linear-gradient(#a9799d, #745269); }
+  .system-button:hover:not(:disabled)::before { background: linear-gradient(#a9799d, #745269); }
   .system-button:active:not(:disabled)::before { transform: translateY(1px) rotate(-13deg); box-shadow: inset 0 1px #d2c4cc; }
   .system-button:disabled { opacity: .52; }
   .system-button span { display: flex; align-items: center; gap: 2px; }
@@ -208,15 +212,6 @@
   .spell-charge { width: 4px; height: 4px; border-radius: 50%; background: var(--unit, #fff2f7); }
   .spell-charge[data-spent] { background: transparent; border: 1px solid #f5deeb88; }
   .units-title { line-height: 1.25; }
-  .hint { margin: 4px 0 7px; padding: 7px 10px; border: 1px solid #ad9bae; border-radius: 8px; background: #efebe3; color: #473851; font-size: 13px; line-height: 1.55; }
-  :is(.goal, .hint) { opacity: 1; clip-path: inset(0); }
-  :is(.goal, .hint)[hidden] { display: block !important; visibility: hidden; opacity: 0; clip-path: inset(0 100% 0 0); }
-  :is(.goal, .hint)[data-hint-motion] {
-    transition: opacity .24s ease-out, clip-path .32s cubic-bezier(.18, .7, .28, 1), visibility 0s;
-  }
-  :is(.goal, .hint)[data-hint-motion][hidden] {
-    transition: opacity .16s ease-in, clip-path .22s ease-in, visibility 0s linear .22s;
-  }
   .speaker { margin: 3px 14px 0 auto; width: 80px; height: 15px; display: flex; gap: 5px; align-items: end; transform: rotate(-18deg); }
   .speaker i { display: block; width: 6px; height: 12px; border-radius: 4px; background: #7d7279; box-shadow: inset 1px 2px #534853, 1px 1px #f5efe8; }
   .speaker i:nth-child(2n) { height: 14px; }
@@ -234,6 +229,8 @@
   @keyframes reveal { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
   dialog::backdrop { background: #1a1725b0; backdrop-filter: blur(3px); }
   .guide { width: min(565px, calc(100% - 28px)); }
+  .level-hint { width: min(420px, calc(100% - 28px)); }
+  .hint-detail { padding: 14px 15px 18px; font-size: 15px; line-height: 1.65; }
   .guide-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #a99aa6; padding: 13px 14px; }
   .guide-heading h2 { font-size: 19px; font-weight: 850; }
   .guide-content { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; padding: 15px; }
@@ -327,7 +324,7 @@
     .bezel-top { padding-bottom: 6px; }
     .level-button { width: 27px; }
     .chapter { padding-inline: 6px; }
-    .goal { font-size: 11px; }
+    .clue { font-size: 12px; }
     .deck { margin-inline: 2px; }
     .speaker { margin-right: 9px; }
     .menu-console { margin-top: 12px; }
@@ -460,11 +457,11 @@
       <div class="lcd">
         <section class="chapter" aria-labelledby="level-name">
           <h1><span class="level-number" id="level-number" aria-hidden="true"></span><span id="level-name"></span></h1>
-          <p class="goal" id="goal" hidden></p>
+          <p class="clue" id="clue"></p>
         </section>
         <section class="arena" id="arena" aria-label="棋盘">
           <div class="stage">
-            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
+            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="clue feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
           </div>
           <div class="radio">
             <p class="feedback" id="feedback" role="status"></p>
@@ -487,17 +484,16 @@
       <div class="system-controls">
         <button class="system-button" id="undo" type="button" aria-keyshortcuts="Z"><span>撤销 <kbd>Z</kbd></span></button>
         <button class="system-button" id="reset" type="button" aria-keyshortcuts="R"><span>重置 <kbd>R</kbd></span></button>
-        <button class="system-button" id="hint-button" type="button" aria-expanded="false" aria-controls="goal hint"><span>提示</span></button>
+        <button class="system-button" id="hint-button" type="button" aria-haspopup="dialog" aria-controls="level-hint"><span>详细提示</span></button>
       </div>
       <section class="spell-bank" aria-labelledby="units-title">
         <div class="skills" id="skills"></div>
         <h2 class="units-title" id="units-title">单位转换</h2>
       </section>
     </div>
-    <p class="hint" id="hint" hidden></p>
     <div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </main>
-  <dialog class="guide" id="guide" aria-labelledby="guide-title">
+  <dialog class="guide game-help" id="guide" aria-labelledby="guide-title">
     <div class="guide-heading"><h2 id="guide-title">玩法</h2><button class="utility" id="guide-close" type="button" autofocus>关闭</button></div>
     <div class="guide-content">
       <section><h3>关卡任务</h3><div class="tasks" id="tasks"></div></section>
@@ -514,6 +510,13 @@
         </div>
       </section>
     </div>
+  </dialog>
+  <dialog class="level-hint game-help" id="level-hint" aria-labelledby="hint-title" aria-describedby="hint-detail">
+    <div class="guide-heading">
+      <h2 id="hint-title">本关提示</h2>
+      <form method="dialog"><button class="utility" type="submit" autofocus>关闭</button></form>
+    </div>
+    <p class="hint-detail" id="hint-detail"></p>
   </dialog>
   <dialog class="win" id="win" aria-labelledby="win-title">
     <div class="win-symbol" aria-hidden="true">✓</div>
@@ -583,7 +586,7 @@ const LEVELS = [
   // 长度工坊
   {
     name: "一格之微",
-    goal: "把堵路的箱子变小，从上面走过去。",
+    clue: "箱子小一点，我就能踩过去。",
     hint: "靠近箱子，点 mm（或按 1）把它变成毫米箱。朝箱子走去就能直接踩过。",
     stock: {"mm":1},
     stages: [],
@@ -600,7 +603,7 @@ const LEVELS = [
   },
   {
     name: "移出货道",
-    goal: "先踩过挡路箱，再把它推出货道。",
+    clue: "小箱子，推久一点就会动。",
     hint: "缩小前箱并踩上去。往下进侧袋，面对毫米箱长按向上，把它推离货道。然后绕去后箱右侧，把后箱向左送上灰板。",
     stock: {"mm":1},
     stages: ["normal"],
@@ -617,7 +620,7 @@ const LEVELS = [
   },
   {
     name: "平行推力",
-    goal: "把相邻两箱同时变轻，一次推动一对。",
+    clue: "两个都轻一点，就能一起推。",
     hint: "从上面绕到右边，分别把通道里的两个箱子变成厘米箱。从左端推它们，前箱会先压住灰板。",
     stock: {"cm":2},
     stages: ["normal"],
@@ -634,7 +637,7 @@ const LEVELS = [
   },
   {
     name: "栅栏小径",
-    goal: "让毫米箱穿过栅栏，再变大压住灰板。",
+    clue: "箱子变小了，就能穿过栅栏。",
     hint: "长按方向把毫米箱推到栅栏后的灰板。人从上层通道绕过去，把它变成厘米箱。",
     stock: {"mm":1,"cm":1},
     stages: ["normal"],
@@ -651,7 +654,7 @@ const LEVELS = [
   },
   {
     name: "折线栅栏",
-    goal: "让同一个毫米箱穿过两道互相垂直的栅栏。",
+    clue: "小箱子也能拐着弯过栅栏。",
     hint: "先向右长按推过第一道栅栏，再从下方长按向上，推出第二道。从上层靠近灰板，把毫米箱变成厘米箱。",
     stock: {"mm":1,"cm":1},
     stages: ["normal"],
@@ -670,7 +673,7 @@ const LEVELS = [
   // 水电实验室
   {
     name: "涉水一步",
-    goal: "把堵住下层的箱子化成可以涉过的水。",
+    clue: "我会游泳。",
     hint: "站在箱子旁，点 L（或按 1）化水。沿原来的通道往下走，水格可以直接踩过。",
     stock: {"L":1},
     stages: [],
@@ -687,7 +690,7 @@ const LEVELS = [
   },
   {
     name: "灭火演习",
-    goal: "把火焰旁的箱子化水，打开走廊。",
+    clue: "火怕旁边有水。",
     hint: "水会熄灭上下左右相邻的火。站在左上方靠近箱子，原地化水即可。",
     stock: {"L":1},
     stages: ["fire"],
@@ -704,7 +707,7 @@ const LEVELS = [
   },
   {
     name: "首次通电",
-    goal: "把伏特箱推到接口旁，试着为门供电。",
+    clue: "有电了，插口还在那边。",
     hint: "先把箱子变成伏特。它仍然可以推动。向右推到接口正左边，再走下方经过电动门。",
     stock: {"v":1},
     stages: ["power"],
@@ -721,7 +724,7 @@ const LEVELS = [
   },
   {
     name: "一格水线",
-    goal: "给第二个接口补上一格导电的水。",
+    clue: "水也能把电送过去。",
     hint: "左箱变伏特只能接通一个接口。把另一箱从下面往上推一格再化水，电就会沿水格接通右端。",
     stock: {"L":1,"v":1},
     stages: ["power"],
@@ -738,7 +741,7 @@ const LEVELS = [
   },
   {
     name: "转角电路",
-    goal: "摆出拐弯的电路，同时接通两处接口。",
+    clue: "电在水里也能拐弯。",
     hint: "把三个箱子排成折线。用伏特接近左上接口，另两个化水，沿拐角把电送到右边。可先把箱子推上火格再化水。",
     stock: {"L":2,"v":1},
     stages: ["power"],
@@ -757,7 +760,7 @@ const LEVELS = [
   // 重力船坞
   {
     name: "吨位校准",
-    goal: "先把箱子送上重板，再变重。",
+    clue: "红板嫌普通箱子太轻。",
     hint: "吨箱无法推动。先把普通箱子送到红板上，再点 t（或按 1）施法。从上侧绕过红板进门。",
     stock: {"t":1},
     stages: ["heavy"],
@@ -774,7 +777,7 @@ const LEVELS = [
   },
   {
     name: "压穿地板",
-    goal: "用箱子的重量压碎裂板，打开机械闸。",
+    clue: "裂开的地板承不住重箱。",
     hint: "把箱子推上裂板再变成吨。压碎裂板后形成可通行的缺口，并打开前方的机械门。",
     stock: {"t":1},
     stages: ["broken"],
@@ -791,7 +794,7 @@ const LEVELS = [
   },
   {
     name: "桥面载货",
-    goal: "从侧面搭桥，让普通箱子过水上灰板。",
+    clue: "我能涉水，货箱可不能。",
     hint: "上方箱子只负责铺桥。把它变成厘米箱并往下推入水，再把左边的货箱推过浮桥。",
     stock: {"cm":1},
     stages: ["bridge","normal"],
@@ -808,7 +811,7 @@ const LEVELS = [
   },
   {
     name: "临水转弯",
-    goal: "从下侧架桥，让载货箱过水后向北转弯。",
+    clue: "过了水，货箱还得拐个弯。",
     hint: "把下方箱子往上送进水格。货箱到水沟右边的转弯口后，再换到它下方往北推。",
     stock: {"cm":1,"t":1},
     stages: ["bridge","heavy"],
@@ -825,7 +828,7 @@ const LEVELS = [
   },
   {
     name: "双跨水沟",
-    goal: "从水沟两侧分别下料，铺出两段浮桥。",
+    clue: "水沟有两格，一块桥不够。",
     hint: "上面的厘米箱往下推，下面的往上推。铺齐两段后，从同一条横向通道推货。",
     stock: {"cm":2,"t":1},
     stages: ["bridge","heavy"],
@@ -844,7 +847,7 @@ const LEVELS = [
   // 机关联锁
   {
     name: "货梯联锁",
-    goal: "先用普通压板打开货舱，再用吨箱接通出口。",
+    clue: "红板比灰板挑剔。",
     hint: "把左舱的箱子推上灰色压板。进右舱后，先把另一箱送到红板，再转换成吨。",
     stock: {"t":1},
     stages: ["normal","heavy"],
@@ -861,7 +864,7 @@ const LEVELS = [
   },
   {
     name: "双压托盘",
-    goal: "让上下两块灰色压板同时受压。",
+    clue: "两块灰板，一块也不能空着。",
     hint: "上层直接运箱。下层从左边把毫米箱推出栅栏，再从上方靠近灰板复原。",
     stock: {"mm":1,"kg":1},
     stages: ["normal"],
@@ -878,7 +881,7 @@ const LEVELS = [
   },
   {
     name: "回绕通行",
-    goal: "小箱走栅栏，玩家走重力闸门。",
+    clue: "箱子钻栅栏，我得另找路。",
     hint: "先把下方小箱送过栅栏。左边另一箱可向上推到裂板，变吨后走上层闸门，再给小箱复原。",
     stock: {"mm":1,"kg":1,"t":1},
     stages: ["broken","normal"],
@@ -895,7 +898,7 @@ const LEVELS = [
   },
   {
     name: "交叉喷淋",
-    goal: "找出一处能同时挡住两侧火线的落点。",
+    clue: "一格水，能灭两边的火吗？",
     hint: "把上方水箱推到井口正中再化水，它左右的火会一起熄灭。接着把下方的货箱推上裂板再变重。",
     stock: {"L":1,"t":1},
     stages: ["fire","broken"],
@@ -912,7 +915,7 @@ const LEVELS = [
   },
   {
     name: "轻重配合",
-    goal: "灭火绕到右侧，连推两箱搭桥，把后箱送上重型压力板。",
+    clue: "箱子要过水，桥得留在原地。",
     hint: "把左上方的箱子变成水，熄灭绕行通道的火。把通道里的两个箱子都变成厘米箱，从左侧连推。前箱成桥后，把后箱推到红板再变重。",
     stock: {"cm":2,"L":1,"t":1},
     stages: ["fire","bridge","heavy"],
@@ -931,7 +934,7 @@ const LEVELS = [
   // 综合试炼
   {
     name: "蓄水长线",
-    goal: "利用已连通的水渠，补上远端断点。",
+    clue: "水渠再长，也得接上断口。",
     hint: "把北侧可动箱送入水渠尽头的空格再化水，补上断点。再让伏特箱从左端给水渠通电。",
     stock: {"L":1,"v":1},
     stages: ["power"],
@@ -948,7 +951,7 @@ const LEVELS = [
   },
   {
     name: "碎板分流",
-    goal: "用重压进入机房，再为上下两端接口供电。",
+    clue: "进了机房，还得点亮两头。",
     hint: "先把左边的箱子推上裂板再变重。右边把上方箱子送去做水，下方那个送到两接口之间供电。",
     stock: {"t":1,"L":1,"v":1},
     stages: ["broken","power"],
@@ -965,7 +968,7 @@ const LEVELS = [
   },
   {
     name: "临界载重",
-    goal: "分别从栅栏和浮桥运输货箱，压住两块重板。",
+    clue: "太早变重，连我的路也堵了。",
     hint: "先把毫米箱送到上方红板，保持毫米状态，这样可以踩上去到达搭桥位置。下路架好桥后，再给两块红板分别配重。",
     stock: {"mm":1,"cm":1,"t":2},
     stages: ["bridge","heavy"],
@@ -982,7 +985,7 @@ const LEVELS = [
   },
   {
     name: "双渠输电",
-    goal: "一段水用于运输，另一段水用于输电。",
+    clue: "同样是水，一处托货，一处送电。",
     hint: "左边要先搭桥才能把货箱运到右舱。右舱两个箱子送进接口间的竖槽，留下桥上运来的箱子供电。",
     stock: {"cm":1,"L":2,"v":1},
     stages: ["bridge","power"],
@@ -999,7 +1002,7 @@ const LEVELS = [
   },
   {
     name: "核心通道",
-    goal: "把毫米箱送进核心，再把它变成能过桥的货箱。",
+    clue: "能钻过栅栏的箱子，还要过水。",
     hint: "先把下方小箱送过栅栏，再从上方压碎裂板进核心。熄灭右下的火才能站到双箱后方。两个箱子变厘米，向上连推，让后箱过桥，最后在红板上加重。",
     stock: {"mm":1,"cm":2,"L":1,"t":2},
     stages: ["broken","fire","bridge","heavy"],
@@ -2161,6 +2164,8 @@ function renderLobby(chapter, focusChapter = false) {
   $('lobby-levels').replaceChildren(...levels);
 }
 
+const activeHelp = () => document.querySelector('.game-help[open]');
+
 function showMenu(screen, chapter = chapterOf(continueIndex() ?? 0)) {
   $('game-screen').hidden = true;
   stopDirection();
@@ -2169,7 +2174,7 @@ function showMenu(screen, chapter = chapterOf(continueIndex() ?? 0)) {
   frame = 0;
   clearEffects();
   if ($('win').open) $('win').close();
-  if ($('guide').open) $('guide').close();
+  activeHelp()?.close();
   $('menu-screen').hidden = false;
   const lobby = screen === 'lobby';
   $('home-screen').hidden = lobby;
@@ -2213,24 +2218,12 @@ function unitDescription(unit) {
   return UNITS[unit];
 }
 
-function setHintVisible(visible, animate = false) {
-  for (const panel of [$('goal'), $('hint')]) {
-    panel.toggleAttribute('data-hint-motion', animate);
-    panel.hidden = !visible;
-    panel.setAttribute('aria-hidden', !visible);
-  }
-  $('hint-button').setAttribute('aria-expanded', visible);
-  $('hint-button').firstElementChild.textContent = visible ? '收起提示' : '提示';
-  canvas.setAttribute('aria-describedby', visible ? 'goal feedback' : 'feedback');
-}
-
 function buildLevelPanel(level) {
   $('level-number').textContent = levelNumber(levelIndex);
   $('level-name').textContent = level.name;
   $('arena').style.setProperty('--sector', PALETTES[chapterOf(levelIndex)].accent);
-  $('goal').textContent = level.goal;
-  $('hint').textContent = level.hint;
-  setHintVisible(false);
+  $('clue').textContent = level.clue;
+  $('hint-detail').textContent = level.hint;
   $('mm-control').hidden = !level.stock.mm || levelIndex === 0;
   $('pad-caption').textContent = level.stock.mm && levelIndex > 0 ? '轻点越过 · 长按推动' : '方向键';
   taskRows = level.tasks.map(([name]) => {
@@ -2340,6 +2333,7 @@ function focusBoard() {
 
 function loadLevel(index, { resume = true, feedback = '' } = {}) {
   if ($('win').open) $('win').close();
+  activeHelp()?.close();
   stopDirection();
   clearEffects();
   const fromMenu = $('game-screen').hidden;
@@ -2395,7 +2389,7 @@ function finishLevel() {
   const completed = state;
   const show = () => {
     if ($('game-screen').hidden || !won || state !== completed) return;
-    if ($('guide').open) $('guide').close();
+    activeHelp()?.close();
     $('win').showModal();
     $('next').focus();
   };
@@ -2574,12 +2568,14 @@ $('continue-game').addEventListener('click', () => {
 $('lobby-home').addEventListener('click', () => showMenu('home'));
 $('game-lobby').addEventListener('click', () => showMenu('lobby', chapterOf(levelIndex)));
 $('win-lobby').addEventListener('click', () => showMenu('lobby', chapterOf(levelIndex)));
-$('guide-button').addEventListener('click', () => {
-  stopDirection();
-  $('guide').showModal();
-});
+for (const [button, dialog] of [['guide-button', 'guide'], ['hint-button', 'level-hint']]) {
+  $(button).addEventListener('click', () => {
+    stopDirection();
+    $(dialog).showModal();
+  });
+  $(dialog).addEventListener('close', focusBoard);
+}
 $('guide-close').addEventListener('click', () => $('guide').close());
-$('guide').addEventListener('close', focusBoard);
 $('review').addEventListener('click', () => $('win').close());
 $('win').addEventListener('close', () => focusBoard());
 
@@ -2597,7 +2593,6 @@ $('sound').addEventListener('click', () => {
   else if (audio) audio.suspend().catch(() => {});
   focusBoard();
 });
-$('hint-button').addEventListener('click', () => setHintVisible($('goal').hidden, true));
 
 const directionButtons = Object.fromEntries(
   [...document.querySelectorAll('[data-direction]')].map(button => [button.dataset.direction, button])
@@ -2613,7 +2608,7 @@ function stopDirection(source, tap = false) {
 }
 
 function holdDirection(direction, source, pushSmall = false) {
-  if (won || $('guide').open) return;
+  if (won || activeHelp()) return;
   stopDirection();
   const box = boxAt(state, offset(state.player, DIRECTIONS[direction]));
   const pending = !pushSmall && box?.unit === 'mm';
@@ -2651,7 +2646,7 @@ for (const [direction, button] of Object.entries(directionButtons)) {
 }
 
 document.addEventListener('keydown', event => {
-  if ($('game-screen').hidden || $('guide').open || event.metaKey || event.ctrlKey || event.altKey) return;
+  if ($('game-screen').hidden || activeHelp() || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'z' || key === 'r') {
     event.preventDefault();
