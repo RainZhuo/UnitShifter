@@ -313,7 +313,7 @@
           </div>
           <div class="radio">
             <p class="feedback" id="feedback" role="status"></p>
-            <span class="tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> 切换</span>
+            <span class="tab-hint" id="tab-hint" hidden><kbd>Tab</kbd> / 点箱切换</span>
           </div>
         </section>
       </div>
@@ -444,7 +444,7 @@ const LEVELS = [
   {
     name: '轻重配合', goal: '连推厘米箱搭出浮桥，再用吨箱打开出口。',
     stock: { cm: 2, L: 1, t: 1 }, key: ['L', 'H', 'E'],
-    hint: '从上方绕行，先在成排箱子的右端布置一格水，再把左边两个箱子变成厘米箱。从左往右连推，使前方箱子浮在水上。',
+    hint: '从上方绕到成排箱子中间的空格。用 B（2）把右边单独的箱子变成水，选框会切到左边相邻的箱子，再用 A（1）把它变成厘米箱。绕回左端，用 A（1）转换最左边的箱子，然后向右连推搭桥。',
     needsBridge: true,
     tasks: [['搭成浮桥', 'bridge'], ['压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
     map: [
@@ -518,9 +518,14 @@ function selectable(state) {
   return neighbors(state.player).map(cell => boxAt(state, cell)).filter(Boolean);
 }
 
-function syncTarget(state) {
+function syncTarget(state, afterCast = false) {
   const candidates = selectable(state);
-  if (!candidates.some(box => box.id === state.target)) state.target = candidates[0]?.id ?? null;
+  const nextOriginal = candidates.find(box => box.id !== state.target && box.unit === 'kg');
+  if (afterCast && nextOriginal) {
+    state.target = nextOriginal.id;
+  } else if (!candidates.some(box => box.id === state.target)) {
+    state.target = (nextOriginal ?? candidates[0])?.id ?? null;
+  }
 }
 
 function mechanisms(state) {
@@ -651,7 +656,7 @@ function cast(state, unit) {
       if (result.tiles[cell] === '!') result.tiles[cell] = 'f';
     }
   }
-  syncTarget(result);
+  syncTarget(result, true);
   return result;
 }
 
@@ -1457,7 +1462,11 @@ function commit(result, unit = '') {
     const changed = state.boxes.find(box => box.id === before.target);
     if (levelIndex === 0 && unit === 'mm') message = '已转为 100mm · 轻点方向键直接踩过去';
     else if (levelIndex === 1 && unit === 'mm') message = '已转为 100mm · 长按方向键把它推过栅栏';
-    else if (changed) message = '已转为 100' + unit + ' · ' + UNITS[unit].short;
+    else if (changed && state.target !== before.target && state.boxes.some(box => box.id === state.target && box.unit === 'kg')) {
+      message = '已转为 100' + unit + ' · 已选中旁边的 100kg';
+    } else if (levelIndex === 3 && unit === 'cm' && state.stock.cm && state.boxes.filter(box => box.unit === 'cm').length === 1) {
+      message = '首个厘米箱已就绪 · 从上方绕到另一箱旁';
+    } else if (changed) message = '已转为 100' + unit + ' · ' + UNITS[unit].short;
   }
   if (state.boxes.some(box => box.bridge && !before.boxes.some(old => old.id === box.id && old.bridge))) {
     message = '浮桥搭成 · 可以走过去';
@@ -1495,7 +1504,11 @@ function playCast(unit) {
   if (!state.stock[unit]) return notify('当前关卡的这个单位已用完');
   const target = state.boxes.find(box => box.id === state.target);
   if (!target) return notify('请先靠近一个箱子');
-  if (target.unit === unit) return notify('箱子已经是 100' + unit);
+  if (target.unit === unit) {
+    const otherNearby = selectable(state).some(box => box.unit !== unit && state.tiles[box.cell] !== 'F');
+    return notify('箱子已经是 100' + unit
+      + (otherNearby ? ' · 用 Tab 或点箱切换目标' : ' · 请靠近另一个箱子'));
+  }
   const result = cast(state, unit);
   if (!result) return notify('请先把毫米箱推出铁栅栏');
   const skill = skillButtons.find(item => item.unit === unit);
@@ -1542,6 +1555,7 @@ function pointedBox(event) {
 let swipe;
 let lastSwipe = -Infinity;
 canvas.addEventListener('pointerdown', event => {
+  if (event.isPrimary) lastSwipe = -Infinity;
   if (event.pointerType === 'mouse' || !event.isPrimary) return;
   swipe = { x: event.clientX, y: event.clientY };
   canvas.setPointerCapture(event.pointerId);
