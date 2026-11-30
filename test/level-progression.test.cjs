@@ -211,10 +211,31 @@ test('A gate linked to two plates stays closed until both matching plates are oc
 
 const shortcuts = { U: 'up', R: 'right', D: 'down', L: 'left' };
 
+function recordedRoute(level, index) {
+  const label = `Level ${index + 1} (${level.name})`;
+  let state = createState(level);
+  const states = [state];
+  for (const step of solutions[index].split(' ')) {
+    const direction = shortcuts[step.toUpperCase()];
+    if (direction) {
+      state = move(state, direction, step === step.toLowerCase());
+    } else {
+      const [, unit, x, y] = step.match(/^([A-Za-z]+)(\d+),(\d+)$/);
+      const target = selectable(state).find(box => box.cell === indexAt(Number(x), Number(y)));
+      assert.ok(target, label + ' has no adjacent spell target for ' + step);
+      state = cast({ ...state, target: target.id }, unit);
+    }
+    assert.ok(state, label + ' has a blocked solution step ' + step);
+    states.push(state);
+  }
+  return states;
+}
+
 test('Every published map and recorded solution works through the game engine', () => {
-  assert.equal(LEVELS.length, 25);
+  assert.equal(LEVELS.length, 50);
   assert.equal(LEVELS.length, solutions.length);
-  assert.equal(new Set(LEVELS.map(level => level.map.join(''))).size, 25);
+  assert.equal(new Set(LEVELS.map(level => level.map.join(''))).size, LEVELS.length);
+  assert.equal(new Set(LEVELS.map(level => level.clue)).size, LEVELS.length);
   LEVELS.forEach((level, index) => {
     const label = `Level ${index + 1} (${level.name})`;
     assert.equal(level.map.length, HEIGHT, label);
@@ -223,22 +244,38 @@ test('Every published map and recorded solution works through the game engine', 
     const tiles = level.map.join('');
     assert.equal(tiles.match(/@/g)?.length, 1, label);
     assert.equal(tiles.match(/E/g)?.length, 1, label);
-    let state = createState(level);
+    const route = recordedRoute(level, index);
     if (/[rdDG!]/.test(tiles)) {
-      assert.equal(terrainReachesExit(state, mechanisms(state)), false, label + ' must physically block the exit');
+      assert.equal(terrainReachesExit(route[0], mechanisms(route[0])), false, label + ' must physically block the exit');
     }
-    for (const step of solutions[index].split(' ')) {
-      const direction = shortcuts[step.toUpperCase()];
-      if (direction) {
-        state = move(state, direction, step === step.toLowerCase());
-      } else {
-        const [, unit, x, y] = step.match(/^([A-Za-z]+)(\d+),(\d+)$/);
-        const target = selectable(state).find(box => box.cell === indexAt(Number(x), Number(y)));
-        assert.ok(target, label + ' has no adjacent spell target for ' + step);
-        state = cast({ ...state, target: target.id }, unit);
-      }
-      assert.ok(state, label + ' has a blocked solution step ' + step);
-    }
-    assert.ok(cleared(state), label + ' must reach the exit');
+    assert.ok(cleared(route.at(-1)), label + ' must reach the exit');
   });
+});
+
+test('The relay, freight bridge and plate handoff cannot lose their required spell charges', () => {
+  for (const [index, unit, remaining] of [[25, 'mm', 0], [33, 'cm', 0], [37, 'L', 0], [40, 'cm', 1]]) {
+    const state = createState(LEVELS[index]);
+    state.stock[unit] = remaining;
+    assert.equal(hasSolution(state), false, `${LEVELS[index].name} must need more ${unit} charges`);
+  }
+});
+
+test('A voltage crate stays powered inside the gate before it becomes the final weight', () => {
+  const level = LEVELS[37];
+  const route = recordedRoute(level, 37);
+  const inGate = route.find(state => state.boxes.some(box => box.unit === 'v' && state.tiles[box.cell] === 'D'));
+  assert.ok(inGate);
+  assert.equal(mechanisms(inGate).powered, true);
+  assert.equal(mechanisms(route.at(-1)).powered, false);
+  assert.match(level.name, /带电过门/);
+});
+
+test('The flooded plate becomes load-bearing only after a bridge and a separate crate arrive', () => {
+  const route = recordedRoute(LEVELS[46], 46);
+  const plate = route[0].tiles.indexOf('P');
+  const flooded = route.find(state => mechanisms(state).water.has(plate));
+  const bridged = route.find(state => mechanisms(state).bridges.has(plate));
+  assert.equal(mechanisms(flooded).normal.size, 0);
+  assert.equal(mechanisms(bridged).normal.size, 0);
+  assert.ok(mechanisms(route.at(-1)).normal.has(plate));
 });
