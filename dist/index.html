@@ -323,11 +323,11 @@
       <div class="lcd">
         <section class="chapter" aria-labelledby="level-name">
           <h1><span class="level-number" id="level-number" aria-hidden="true"></span><span id="level-name"></span></h1>
-          <p class="goal" id="goal"></p>
+          <p class="goal" id="goal" hidden></p>
         </section>
         <section class="arena" id="arena" aria-label="棋盘">
           <div class="stage">
-            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="goal feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
+            <canvas id="board" width="832" height="512" tabindex="0" aria-label="推箱子地图" aria-describedby="feedback">请使用支持 HTML5 Canvas 的浏览器。</canvas>
           </div>
           <div class="radio">
             <p class="feedback" id="feedback" role="status"></p>
@@ -350,7 +350,7 @@
       <div class="system-controls">
         <button class="system-button" id="undo" type="button" aria-keyshortcuts="Z"><span>撤销 <kbd>Z</kbd></span></button>
         <button class="system-button" id="reset" type="button" aria-keyshortcuts="R"><span>重置 <kbd>R</kbd></span></button>
-        <button class="system-button" id="hint-button" type="button" aria-expanded="false" aria-controls="hint"><span>提示</span></button>
+        <button class="system-button" id="hint-button" type="button" aria-expanded="false" aria-controls="goal hint"><span>提示</span></button>
       </div>
       <section class="spell-bank" aria-labelledby="units-title">
         <div class="skills" id="skills"></div>
@@ -1806,15 +1806,21 @@ function unitDescription(unit) {
   return UNITS[unit];
 }
 
+function setHintVisible(visible) {
+  $('goal').hidden = !visible;
+  $('hint').hidden = !visible;
+  $('hint-button').setAttribute('aria-expanded', visible);
+  $('hint-button').firstElementChild.textContent = visible ? '收起提示' : '提示';
+  canvas.setAttribute('aria-describedby', visible ? 'goal feedback' : 'feedback');
+}
+
 function buildLevelPanel(level) {
   $('level-number').textContent = String(levelIndex + 1).padStart(2, '0');
   $('level-name').textContent = level.name;
   $('arena').style.setProperty('--sector', PALETTES[chapterOf(levelIndex)].accent);
   $('goal').textContent = level.goal;
-  $('hint').hidden = true;
   $('hint').textContent = level.hint;
-  $('hint-button').setAttribute('aria-expanded', 'false');
-  $('hint-button').firstElementChild.textContent = '提示';
+  setHintVisible(false);
   $('mm-control').hidden = !level.stock.mm || levelIndex === 0;
   $('pad-caption').textContent = level.stock.mm && levelIndex > 0 ? '轻点越过 · 长按推动' : '方向键';
   taskRows = level.tasks.map(([name]) => {
@@ -2152,12 +2158,7 @@ $('sound').addEventListener('click', () => {
   else if (audio) audio.suspend().catch(() => {});
   focusBoard();
 });
-$('hint-button').addEventListener('click', () => {
-  const show = $('hint').hidden;
-  $('hint').hidden = !show;
-  $('hint-button').setAttribute('aria-expanded', show);
-  $('hint-button').firstElementChild.textContent = show ? '收起提示' : '提示';
-});
+$('hint-button').addEventListener('click', () => setHintVisible($('goal').hidden));
 
 const directionButtons = Object.fromEntries(
   [...document.querySelectorAll('[data-direction]')].map(button => [button.dataset.direction, button])
