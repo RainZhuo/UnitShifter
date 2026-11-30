@@ -8,8 +8,11 @@ const solutions = require('./level-solutions.json');
 const html = readFileSync(join(__dirname, '..', 'dist', 'index.html'), 'utf8');
 const gameScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const engine = gameScript.slice(0, gameScript.indexOf('const $ ='));
-const { LEVELS, WIDTH, HEIGHT, DIRECTIONS, createState, move, cast, boxAt, indexAt, mechanisms, neighbors, canEnter, selectable, cleared } =
-  runInNewContext(engine + '\n({ LEVELS, WIDTH, HEIGHT, DIRECTIONS, createState, move, cast, boxAt, indexAt, mechanisms, neighbors, canEnter, selectable, cleared })');
+const {
+  LEVELS, WIDTH, HEIGHT, DIRECTIONS, createState, move, cast, boxAt, indexAt,
+  mechanisms, neighbors, canEnter, selectable, cleared, runSignature, replayRun
+} = runInNewContext(engine + '\n({ LEVELS, WIDTH, HEIGHT, DIRECTIONS, createState, move, cast, boxAt, indexAt,'
+  + ' mechanisms, neighbors, canEnter, selectable, cleared, runSignature, replayRun })');
 
 const level = LEVELS[19];
 const frontCell = indexAt(4, 4);
@@ -32,6 +35,32 @@ test('Standing on the exit is the entire victory condition in every level', () =
     state.player = state.tiles.indexOf('E');
     assert.equal(cleared(state), true);
   }
+});
+
+test('A saved run restores resized and pushed boxes and each undo state', () => {
+  const stage = LEVELS[1];
+  const draft = {
+    signature: runSignature(stage),
+    actions: [
+      { direction: 'right' },
+      { direction: 'right' },
+      { unit: 'mm', target: 0 },
+      { direction: 'right', target: 0 },
+      { direction: 'down', target: 1 },
+      { direction: 'up', pushSmall: true, target: 0 }
+    ],
+    target: 0
+  };
+  const { state, history, actions } = replayRun(stage, draft);
+  assert.equal(state.player, indexAt(4, 3));
+  assert.equal(boxAt(state, indexAt(4, 2)).unit, 'mm');
+  assert.equal(state.stock.mm, 0);
+  assert.equal(state.turns, draft.actions.length);
+  assert.equal(history.length, actions.length);
+  assert.equal(boxAt(history.at(-1), indexAt(4, 3)).unit, 'mm');
+  assert.equal(history[2].stock.mm, 1);
+  assert.equal(replayRun(LEVELS[0], draft), null);
+  assert.equal(replayRun(stage, { ...draft, actions: [{ direction: 'invalid' }] }), null);
 });
 
 test('Level 20 extinguishes fire, pushes two cm crates, then sends the rear crate across the bridge', () => {

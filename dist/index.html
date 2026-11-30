@@ -256,7 +256,69 @@
   .next { min-height: 40px; padding: 7px 14px; border: 1px solid #533a5d; border-radius: 7px; background: #68476c; color: #fff3f8; font-weight: 850; box-shadow: inset 0 -2px #45314c; }
   .review { display: block; margin: 5px auto 0; color: #504754; background: none; border: 1px solid transparent; border-radius: 6px; padding: 6px 8px; font-size: 13px; }
   .review:hover { border-color: #89778e; }
+  .win-secondary { display: flex; justify-content: center; gap: 8px; margin-top: 5px; }
+  .win-secondary .review { margin: 0; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .menu-console { margin-top: clamp(16px, 9svh, 84px); }
+  .menu-bezel .bezel-top { min-height: 30px; }
+  .menu-page {
+    min-height: 380px;
+    color: var(--screen-ink);
+    background:
+      linear-gradient(180deg, #faffd63d 0%, #6172490e 100%),
+      repeating-linear-gradient(0deg, #2639220d 0 1px, transparent 1px 4px),
+      #b8c590;
+  }
+  .menu-page:focus { outline: none; }
+  .home-layout {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center; gap: 24px; padding: 32px clamp(20px, 4.5vw, 42px);
+  }
+  .home-title { display: block; font-size: clamp(36px, 6.2vw, 70px); line-height: 1.06; letter-spacing: -.07em; text-shadow: 0 2px #839361; }
+  .home-summary { margin-top: 10px; color: #36482e; font-size: 14px; font-weight: 750; }
+  .home-actions { display: grid; gap: 10px; margin-top: 24px; max-width: 300px; }
+  .menu-action {
+    display: grid; justify-items: start; gap: 3px; width: 100%; min-height: 47px; padding: 8px 13px;
+    border: 1px solid #617152; border-radius: 6px; color: #263922; background: #cad7a7;
+    box-shadow: inset 0 1px #edfacd, inset 0 -3px #7584615c; text-align: start; font-size: 15px; font-weight: 850;
+  }
+  .menu-action.primary { color: #eff9d1; background: #354c2e; border-color: #2a3b24; box-shadow: inset 0 1px #6f8259, inset 0 -3px #263a22; }
+  .menu-action:hover:not(:disabled) { filter: brightness(1.09); }
+  .menu-action:active:not(:disabled) { transform: translateY(1px); }
+  .menu-action:disabled { color: #46533c; opacity: .75; }
+  .continue-detail { font-size: 11px; line-height: 1.35; font-weight: 700; }
+  .title-scene {
+    width: min(100%, 320px); margin-inline: auto; padding: 7px; border: 1px solid #6e7e53; border-radius: 9px;
+    background: #91a571; box-shadow: inset 0 2px 5px #33452d62, 0 1px #d4e0ae;
+  }
+  .title-board { width: 100%; height: auto; aspect-ratio: 5 / 4; border-radius: 4px; }
+  .menu-footer { display: flex; align-items: center; justify-content: flex-end; padding: 8px 8px 1px; }
+  .menu-footer .speaker { margin-block: 3px 0; }
+
+  .lobby-screen { padding: 18px; }
+  .lobby-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 14px; }
+  .lobby-header h1 { font-size: 25px; }
+  .lobby-progress { color: #374a2e; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  .lobby-layout { display: grid; grid-template-columns: minmax(145px, .8fr) minmax(0, 1.7fr); gap: 14px; align-items: start; }
+  .lobby-layout h2 { margin: 0 0 7px; font-size: 13px; font-weight: 850; }
+  .lobby-chapters, .lobby-levels { display: grid; gap: 5px; }
+  .chapter-option, .lobby-level {
+    display: grid; align-items: center; min-height: 44px; padding: 5px 7px; text-align: start;
+    border: 1px solid #798a61; border-radius: 5px; background: #d2dfae; color: #233622;
+    box-shadow: inset 0 1px #eff9cd, 0 1px #90a171; font-size: 13px; font-weight: 800;
+  }
+  .chapter-option { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  .chapter-option[aria-pressed="true"] { color: #eff9cf; background: #3c542f; border-color: #35482d; box-shadow: inset 0 1px #6e8559; }
+  .lobby-level { grid-template-columns: auto minmax(0, 1fr) auto; gap: 9px; }
+  .lobby-level:hover, .chapter-option:hover { filter: brightness(1.07); }
+  .lobby-level-number, .chapter-number {
+    padding: 3px 4px; border-radius: 3px; color: #e9f4cb; background: #506241; font: 850 12px var(--mono);
+  }
+  .chapter-option[aria-pressed="true"] .chapter-number { color: #2c4027; background: #c5d396; }
+  .chapter-progress { font: 750 10px var(--mono); }
+  .lobby-level-status { color: #3d5234; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .lobby-level[data-current="true"] { border-color: #5a6f43; box-shadow: inset 3px 0 #627a45, inset 0 1px #eff9cd; }
 
   @media (max-width: 600px) {
     .console { --direction-key: 39px; --spell-key: 49px; width: calc(100% - 24px); margin: 12px auto; padding: 12px 13px 15px; border-radius: 15px 15px 57px 16px; }
@@ -268,6 +330,16 @@
     .goal { font-size: 11px; }
     .deck { margin-inline: 2px; }
     .speaker { margin-right: 9px; }
+    .menu-console { margin-top: 12px; }
+    .home-layout { gap: 16px; min-height: auto; padding: 20px 17px; }
+    .home-summary { font-size: 13px; }
+    .home-actions { margin-top: 17px; }
+    .lobby-screen { padding: 12px; }
+    .lobby-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .lobby-chapters { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+    .chapter-option { grid-template-columns: 1fr; justify-items: center; gap: 3px; text-align: center; padding-inline: 2px; }
+    .chapter-option-name { font-size: 11px; line-height: 1.15; min-height: 2.3em; overflow-wrap: anywhere; }
+    .lobby-level-status { font-size: 10px; }
   }
   @media (max-width: 460px) {
     .console { --direction-key: 36px; --spell-key: 42px; width: calc(100% - 16px); padding-inline: 9px; }
@@ -284,6 +356,12 @@
     .spell-charges { bottom: 4px; }
     .radio { padding-inline: 5px; font-size: 10px; }
     .guide-content, .controls { grid-template-columns: 1fr; }
+    .game-console .brand-cn { display: none; }
+    .home-layout { grid-template-columns: minmax(0, 1fr); text-align: center; gap: 14px; }
+    .home-intro { display: contents; }
+    .home-heading { grid-row: 1; }
+    .title-scene { grid-row: 2; width: min(100%, 208px); }
+    .home-actions { grid-row: 3; width: 100%; margin: 0 auto; }
   }
   @media (max-width: 344px) {
     .console { --direction-key: 32px; --spell-key: 38px; }
@@ -293,6 +371,8 @@
     .level-buttons, .chapter-levels { gap: 3px; }
     .chapter-step { width: 19px; }
     .power span { display: none; }
+    .game-console .wordmark { font-size: 19px; }
+    .game-console .utility { padding-inline: 4px; }
   }
   @media (min-width: 601px) and (max-height: 830px) {
     .console { --direction-key: 39px; --spell-key: 48px; padding-top: 9px; }
@@ -304,13 +384,62 @@
 </style>
 </head>
 <body>
-  <main class="console">
+  <main class="console menu-console" id="menu-screen">
+    <header class="console-top">
+      <div class="brand" aria-label="Unit Shift">
+        <span class="brand-symbol" aria-hidden="true">◆</span>
+        <span class="wordmark">UNIT<i>//</i>SHIFT</span>
+      </div>
+      <button class="utility" type="button" id="lobby-home" hidden>返回主页</button>
+    </header>
+    <div class="bezel menu-bezel">
+      <div class="bezel-top"><span class="power" aria-label="运行"><i aria-hidden="true"></i><span>运行</span></span></div>
+      <div class="lcd">
+        <section class="menu-page home-layout" id="home-screen" aria-labelledby="home-title" tabindex="-1">
+          <div class="home-intro">
+            <div class="home-heading">
+              <h1 class="home-title" id="home-title">单位魔方</h1>
+              <p class="home-summary">改变箱子的单位，打开出口。</p>
+            </div>
+            <div class="home-actions">
+              <button class="menu-action primary" type="button" id="start-game">开始游戏</button>
+              <button class="menu-action" type="button" id="continue-game" aria-label="继续游戏" aria-describedby="continue-detail" disabled>
+                <span>继续游戏</span><span class="continue-detail" id="continue-detail">尚无游戏存档</span>
+              </button>
+            </div>
+          </div>
+          <div class="title-scene" aria-hidden="true">
+            <canvas class="title-board" id="title-board" width="320" height="256"></canvas>
+          </div>
+        </section>
+        <section class="menu-page lobby-screen" id="lobby-screen" aria-labelledby="lobby-title" tabindex="-1" hidden>
+          <header class="lobby-header">
+            <h1 id="lobby-title">关卡大厅</h1>
+            <p class="lobby-progress" id="lobby-progress"></p>
+          </header>
+          <div class="lobby-layout">
+            <section aria-labelledby="lobby-chapter-title">
+              <h2 id="lobby-chapter-title">选择章节</h2>
+              <div class="lobby-chapters" id="lobby-chapters"></div>
+            </section>
+            <section aria-labelledby="lobby-level-title">
+              <h2 id="lobby-level-title"></h2>
+              <div class="lobby-levels" id="lobby-levels"></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="menu-footer"><div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  </main>
+  <main class="console game-console" id="game-screen" hidden>
     <header class="console-top">
       <div class="brand" aria-label="Unit Shift 单位魔方">
         <span class="brand-symbol" aria-hidden="true">◆</span>
         <span class="wordmark">UNIT<i>//</i>SHIFT</span><span class="brand-cn">单位魔方</span>
       </div>
       <div class="utilities">
+        <button class="utility" type="button" id="game-lobby">大厅</button>
         <button class="utility" type="button" id="sound" aria-pressed="true" aria-label="音效"><span class="utility-symbol" aria-hidden="true">♪</span> 音效</button>
         <button class="utility" type="button" id="guide-button" aria-haspopup="dialog"><span class="utility-symbol" aria-hidden="true">?</span> 玩法</button>
       </div>
@@ -391,7 +520,10 @@
     <h2 id="win-title"></h2>
     <p id="win-detail"></p>
     <button type="button" class="next" id="next"></button>
-    <button type="button" class="review" id="review">返回棋盘</button>
+    <div class="win-secondary">
+      <button type="button" class="review" id="review">返回棋盘</button>
+      <button type="button" class="review" id="win-lobby">返回大厅</button>
+    </div>
   </dialog>
 <script>
 'use strict';
@@ -1068,6 +1200,33 @@ function cleared(state) {
   return state.tiles[state.player] === 'E';
 }
 
+function runSignature(level) {
+  return level.map.join('/') + '|' + JSON.stringify(level.stock);
+}
+
+function replayRun(level, draft) {
+  if (draft?.signature !== runSignature(level) || !Array.isArray(draft.actions)) return null;
+  let restored = createState(level);
+  const history = [];
+  for (const action of draft.actions) {
+    if (!action || typeof action !== 'object') return null;
+    restored.target = action.target ?? null;
+    syncTarget(restored);
+    let result;
+    if (typeof action.unit === 'string' && Object.hasOwn(restored.stock, action.unit)) {
+      result = cast(restored, action.unit);
+    } else if (typeof action.direction === 'string' && Object.hasOwn(DIRECTIONS, action.direction)) {
+      result = move(restored, action.direction, action.pushSmall === true);
+    }
+    if (!result || cleared(result)) return null;
+    history.push(restored);
+    restored = result;
+  }
+  restored.target = draft.target ?? null;
+  syncTarget(restored);
+  return { state: restored, history, actions: draft.actions.slice() };
+}
+
 const $ = id => document.getElementById(id);
 const canvas = $('board');
 const boardContext = canvas.getContext('2d');
@@ -1432,7 +1591,7 @@ function drawReticle(time, primary) {
   ctx.restore();
 }
 
-function drawPlayer(facing, time, now, moving) {
+function drawPlayer(facing, time, now, moving, turns = 0) {
   ctx.save();
   const ink = inkPose(time);
   const stridePose = moving === null ? { lift: ink.lift, stride: 0, squish: ink.edge * .012 }
@@ -1450,7 +1609,7 @@ function drawPlayer(facing, time, now, moving) {
     ctx.restore();
   }
   ctx.translate(0, stridePose.lift);
-  const stride = stridePose.stride * (state.turns % 2 ? 1 : -1);
+  const stride = stridePose.stride * (turns % 2 ? 1 : -1);
   for (const [index, foot] of [-14, 5].entries()) {
     const sign = index ? -1 : 1;
     rounded(foot + dx * stride * sign, 11 + dy * stride * sign + stride * sign * .3,
@@ -1637,6 +1796,29 @@ function at(position, draw) {
   ctx.restore();
 }
 
+function paintTitleBoard() {
+  const palette = PALETTES[0];
+  ctx = $('title-board').getContext('2d');
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 5; x++) {
+      const wall = x === 0 || x === 4 || y === 0 || y === 3;
+      at([x * CELL, y * CELL], () => {
+        rounded(0, 0, CELL, CELL, 0, wall ? palette.wallShade : palette.floorLit, palette.grid);
+        if (wall) rounded(3, 3, 58, 52, 4, palette.wall, '#94a5744c');
+        else line([[7, 56], [7, 59], [10, 59]], '#bfd29260', 1.25);
+      });
+    }
+  }
+  const previewDevices = { energized: new Set() };
+  at([CELL, CELL], () => drawPlayer('right', 0, 0, null));
+  at([2 * CELL, CELL], () => drawBox({ id: 0, unit: 'mm' }, previewDevices, 0, 0));
+  at([3 * CELL, CELL], () => drawExit(0));
+  for (const [index, unit] of ['kg', 'cm', 'L'].entries()) {
+    at([(index + 1) * CELL, 2 * CELL], () => drawBox({ id: index, unit, cell: indexAt(index + 1, 2) }, previewDevices, 0, 0));
+  }
+  ctx = boardContext;
+}
+
 function paint(now = 0) {
   const scale = Math.min(window.devicePixelRatio || 1, 2);
   const width = Math.round(WIDTH * CELL * scale);
@@ -1685,7 +1867,7 @@ function paint(now = 0) {
   const playerPosition = position('player', state.player, now);
   const visibleCell = indexAt(Math.round(playerPosition[0] / CELL), Math.round(playerPosition[1] / CELL));
   const underPlayer = boxAt(state, visibleCell)?.unit;
-  at(playerPosition, () => drawPlayer(blocked?.direction ?? state.facing, time, now, moving));
+  at(playerPosition, () => drawPlayer(blocked?.direction ?? state.facing, time, now, moving, state.turns));
   if (underPlayer === 'mm') at(coord(visibleCell), drawMillimeterOutline);
   if (devices.water.has(visibleCell) && !devices.bridges.has(visibleCell)) at(playerPosition, () => drawWaterBubbles(time));
   drawSparks(now);
@@ -1696,7 +1878,7 @@ let frame = 0;
 let lastPaint = -Infinity;
 function animate(time) {
   frame = 0;
-  if (document.hidden) return;
+  if (document.hidden || $('game-screen').hidden) return;
   if (reducedMotion.matches) {
     refreshBoard();
     return;
@@ -1711,6 +1893,7 @@ function animate(time) {
 }
 
 function refreshBoard() {
+  if ($('game-screen').hidden) return;
   if (reducedMotion.matches && (motion.size || doorMotion.size || sparks.length)) clearEffects();
   paint(performance.now());
   if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(animate);
@@ -1771,7 +1954,22 @@ function readRecord() {
 }
 
 const record = readRecord();
-const historyStack = [];
+const campaignKey = 'unit-shift-campaign-v1';
+
+function readCampaign() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(campaignKey));
+    if (saved?.drafts && typeof saved.drafts === 'object' && !Array.isArray(saved.drafts)) {
+      const validLast = Number.isInteger(saved.last) && saved.last >= 0 && saved.last < LEVELS.length;
+      return { last: validLast ? saved.last : null, drafts: saved.drafts };
+    }
+  } catch { /* Play is available when storage is blocked or empty. */ }
+  return { last: null, drafts: {} };
+}
+
+const campaign = readCampaign();
+let historyStack = [];
+let actionLog = [];
 let levelIndex = 0;
 let chapterPage = 0;
 let state;
@@ -1782,12 +1980,110 @@ let levelButtons = [];
 let skillButtons = [];
 let taskRows = [];
 
+const levelNumber = index => String(index + 1).padStart(2, '0');
+
+function saveCampaign() {
+  try { localStorage.setItem(campaignKey, JSON.stringify(campaign)); } catch { /* The current session remains playable. */ }
+}
+
+function draftFor(index) {
+  const draft = campaign.drafts[index];
+  return draft?.signature === runSignature(LEVELS[index]) && Array.isArray(draft.actions) ? draft : null;
+}
+
+function saveRun() {
+  campaign.last = levelIndex;
+  campaign.drafts[levelIndex] = {
+    signature: runSignature(LEVELS[levelIndex]),
+    actions: actionLog.slice(),
+    target: state.target
+  };
+  saveCampaign();
+}
+
+function continueIndex() {
+  if (campaign.last !== null) return campaign.last;
+  if (!LEVELS.some((_, i) => record[i] > 0)) return null;
+  return Math.max(0, LEVELS.findIndex((_, i) => !(record[i] > 0)));
+}
+
+function renderHome() {
+  const next = continueIndex();
+  $('continue-game').disabled = next === null;
+  if (next === null) {
+    $('continue-detail').textContent = '尚无游戏存档';
+    return;
+  }
+  const turns = draftFor(next)?.actions.length;
+  $('continue-detail').textContent = '第 ' + levelNumber(next) + ' 关 · ' + LEVELS[next].name + (turns ? ' · ' + turns + ' 步' : '');
+}
+
+function renderLobby(chapter, focusChapter = false) {
+  const complete = LEVELS.filter((_, index) => record[index] > 0).length;
+  $('lobby-progress').textContent = '已通关 ' + complete + ' / ' + LEVELS.length;
+  const chapters = CHAPTERS.map((name, i) => {
+    const first = i * LEVELS_PER_CHAPTER;
+    const levels = LEVELS.slice(first, first + LEVELS_PER_CHAPTER);
+    const clearedCount = levels.filter((_, offset) => record[first + offset] > 0).length;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chapter-option';
+    button.setAttribute('aria-pressed', i === chapter);
+    button.innerHTML = '<span class="chapter-number"></span><span class="chapter-option-name"></span><span class="chapter-progress"></span>';
+    button.children[0].textContent = levelNumber(i);
+    button.children[1].textContent = name;
+    button.children[2].textContent = clearedCount + '/' + levels.length;
+    button.addEventListener('click', () => renderLobby(i, true));
+    return button;
+  });
+  $('lobby-chapters').replaceChildren(...chapters);
+  if (focusChapter) chapters[chapter].focus({ preventScroll: true });
+  $('lobby-level-title').textContent = CHAPTERS[chapter];
+  const first = chapter * LEVELS_PER_CHAPTER;
+  const next = continueIndex();
+  const levels = LEVELS.slice(first, first + LEVELS_PER_CHAPTER).map((level, offset) => {
+    const index = first + offset;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'lobby-level';
+    button.dataset.current = index === next;
+    button.innerHTML = '<span class="lobby-level-number"></span><span></span><span class="lobby-level-status"></span>';
+    button.children[0].textContent = levelNumber(index);
+    button.children[1].textContent = level.name;
+    const inProgress = draftFor(index)?.actions.length > 0;
+    button.children[2].textContent = inProgress ? '进行中' : record[index] > 0 ? '已通关' : index === next ? '可继续' : '';
+    button.addEventListener('click', () => loadLevel(index));
+    return button;
+  });
+  $('lobby-levels').replaceChildren(...levels);
+}
+
+function showMenu(screen, chapter = chapterOf(continueIndex() ?? 0)) {
+  $('game-screen').hidden = true;
+  stopDirection();
+  swipe = null;
+  cancelAnimationFrame(frame);
+  frame = 0;
+  clearEffects();
+  if ($('win').open) $('win').close();
+  if ($('guide').open) $('guide').close();
+  $('menu-screen').hidden = false;
+  const lobby = screen === 'lobby';
+  $('home-screen').hidden = lobby;
+  $('lobby-screen').hidden = !lobby;
+  $('lobby-home').hidden = !lobby;
+  if (lobby) renderLobby(chapter);
+  else renderHome();
+  window.scrollTo(0, 0);
+  $(lobby ? 'lobby-screen' : 'home-screen').focus({ preventScroll: true });
+}
+
 function buildLevelButtons() {
   levelButtons = LEVELS.map((level, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'level-button';
-    button.textContent = String(index + 1).padStart(2, '0');
+    button.textContent = levelNumber(index);
     button.title = level.name;
     button.addEventListener('click', () => loadLevel(index));
     return button;
@@ -1826,7 +2122,7 @@ function setHintVisible(visible, animate = false) {
 }
 
 function buildLevelPanel(level) {
-  $('level-number').textContent = String(levelIndex + 1).padStart(2, '0');
+  $('level-number').textContent = levelNumber(levelIndex);
   $('level-name').textContent = level.name;
   $('arena').style.setProperty('--sector', PALETTES[chapterOf(levelIndex)].accent);
   $('goal').textContent = level.goal;
@@ -1936,22 +2232,30 @@ function update(nextDevices = mechanisms(state)) {
 }
 
 function focusBoard() {
-  canvas.focus({ preventScroll: true });
+  if (!$('game-screen').hidden) canvas.focus({ preventScroll: true });
 }
 
-function loadLevel(index, feedback = '') {
+function loadLevel(index, { resume = true, feedback = '' } = {}) {
   if ($('win').open) $('win').close();
   stopDirection();
   clearEffects();
+  const fromMenu = $('game-screen').hidden;
   levelIndex = index;
   showChapter(chapterOf(index));
-  state = createState(LEVELS[levelIndex]);
+  const level = LEVELS[index];
+  const restored = resume ? replayRun(level, campaign.drafts[index]) : null;
+  state = restored?.state ?? createState(level);
   syncTarget(state);
-  historyStack.length = 0;
+  historyStack = restored?.history ?? [];
+  actionLog = restored?.actions ?? [];
   won = false;
   message = feedback;
-  buildLevelPanel(LEVELS[levelIndex]);
+  $('menu-screen').hidden = true;
+  $('game-screen').hidden = false;
+  buildLevelPanel(level);
+  saveRun();
   update();
+  if (fromMenu) window.scrollTo(0, 0);
   focusBoard();
 }
 
@@ -1972,6 +2276,10 @@ function finishLevel() {
   const last = levelIndex === LEVELS.length - 1;
   const all = LEVELS.every((_, index) => record[index] > 0);
   const unfinished = LEVELS.findIndex((_, index) => !record[index]);
+  const nextIndex = last ? Math.max(unfinished, 0) : levelIndex + 1;
+  delete campaign.drafts[levelIndex];
+  campaign.last = nextIndex;
+  saveCampaign();
   const endOfChapter = chapterOf(levelIndex + 1) !== chapterOf(levelIndex);
   const chapterComplete = endOfChapter && LEVELS.slice(levelIndex + 1 - LEVELS_PER_CHAPTER, levelIndex + 1)
     .every((_, i) => record[levelIndex + 1 - LEVELS_PER_CHAPTER + i] > 0);
@@ -1980,10 +2288,10 @@ function finishLevel() {
   $('win-detail').textContent = LEVELS[levelIndex].name + ' · ' + state.turns + ' 步完成';
   $('next').textContent = last ? (all ? '重玩第一关' : '挑战未完成关卡')
     : endOfChapter ? '进入下一章' : '进入下一关';
-  $('next').onclick = () => loadLevel(last ? Math.max(unfinished, 0) : levelIndex + 1);
+  $('next').onclick = () => loadLevel(nextIndex);
   const completed = state;
   const show = () => {
-    if (!won || state !== completed) return;
+    if ($('game-screen').hidden || !won || state !== completed) return;
     if ($('guide').open) $('guide').close();
     $('win').showModal();
     $('next').focus();
@@ -1992,10 +2300,11 @@ function finishLevel() {
   else setTimeout(show, 380);
 }
 
-function commit(result, unit = '') {
+function commit(result, unit = '', pushSmall = false) {
   const before = state;
   const previousDevices = devices;
   historyStack.push(before);
+  actionLog.push(unit ? { unit, target: before.target } : { direction: result.facing, pushSmall, target: before.target });
   state = result;
   const nextDevices = mechanisms(state);
   blocked = null;
@@ -2032,15 +2341,17 @@ function commit(result, unit = '') {
   if (cleared(state)) {
     message = '';
     finishLevel();
+  } else {
+    saveRun();
   }
   update(nextDevices);
 }
 
 function playMove(direction, pushSmall = false) {
-  if (won) return;
+  if ($('game-screen').hidden || won) return;
   const result = move(state, direction, pushSmall);
   if (result) {
-    commit(result);
+    commit(result, '', pushSmall);
   } else {
     const now = performance.now();
     if (!blocked || now - blocked.start > 110) {
@@ -2067,7 +2378,7 @@ function playMove(direction, pushSmall = false) {
 }
 
 function playCast(unit) {
-  if (won) return;
+  if ($('game-screen').hidden || won) return;
   if (!state.stock[unit]) return notify('当前关卡的这个单位已用完');
   const target = state.boxes.find(box => box.id === state.target);
   if (!target) return notify('请先靠近一个箱子');
@@ -2092,21 +2403,24 @@ function undo() {
   if ($('win').open) $('win').close();
   clearEffects();
   state = historyStack.pop();
+  actionLog.pop();
   won = false;
   message = '';
+  saveRun();
   cue('undo');
   update();
   focusBoard();
 }
 
 function reset() {
-  loadLevel(levelIndex, '关卡已重置 · 单位次数已恢复');
+  loadLevel(levelIndex, { resume: false, feedback: '关卡已重置 · 单位次数已恢复' });
 }
 
 function targetBox(id) {
   if (won || state.target === id) return;
   state = { ...state, target: id };
   message = '';
+  saveRun();
   update();
 }
 
@@ -2149,6 +2463,14 @@ canvas.addEventListener('click', event => {
 });
 $('undo').addEventListener('click', undo);
 $('reset').addEventListener('click', reset);
+$('start-game').addEventListener('click', () => showMenu('lobby'));
+$('continue-game').addEventListener('click', () => {
+  const index = continueIndex();
+  if (index !== null) loadLevel(index);
+});
+$('lobby-home').addEventListener('click', () => showMenu('home'));
+$('game-lobby').addEventListener('click', () => showMenu('lobby', chapterOf(levelIndex)));
+$('win-lobby').addEventListener('click', () => showMenu('lobby', chapterOf(levelIndex)));
 $('guide-button').addEventListener('click', () => {
   stopDirection();
   $('guide').showModal();
@@ -2226,7 +2548,7 @@ for (const [direction, button] of Object.entries(directionButtons)) {
 }
 
 document.addEventListener('keydown', event => {
-  if ($('guide').open || event.metaKey || event.ctrlKey || event.altKey) return;
+  if ($('game-screen').hidden || $('guide').open || event.metaKey || event.ctrlKey || event.altKey) return;
   const key = event.key.toLowerCase();
   if (key === 'z' || key === 'r') {
     event.preventDefault();
@@ -2273,7 +2595,8 @@ reducedMotion.addEventListener('change', refreshBoard);
 window.addEventListener('resize', refreshBoard);
 syncSound();
 buildLevelButtons();
-loadLevel(0);
+paintTitleBoard();
+showMenu('home');
 </script>
 </body>
 </html>
