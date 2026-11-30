@@ -184,16 +184,16 @@
   }
   .skill {
     --cap: #763c61; --rim: #9e6686; --base: #4d2744;
-    display: grid; grid-template-rows: auto auto; align-content: center; justify-items: center; gap: 3px;
+    position: relative; display: grid; place-items: center;
     padding: 0 2px; color: #fff2f7; border: 1px solid var(--rim); border-radius: 50%; flex-shrink: 0;
     background: linear-gradient(160deg, var(--rim) -38%, var(--cap) 58%, var(--base) 120%);
     box-shadow: inset 0 1px 1px #fff7, inset 0 -4px #140b225c, 0 3px #562f4a, 0 5px 6px #23172556;
     touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
-  .skill[data-key="A"] { grid-area: 2 / 3; }
-  .skill[data-key="B"] { grid-area: 3 / 2; --cap: #884952; --rim: #b57680; --base: #642d3d; }
-  .skill[data-key="X"] { grid-area: 1 / 2; --cap: #474671; --rim: #7e7ba9; --base: #302e52; }
-  .skill[data-key="Y"] { grid-area: 2 / 1; --cap: #435b57; --rim: #799587; --base: #293f42; }
+  .skill[data-slot="1"] { grid-area: 2 / 3; }
+  .skill[data-slot="2"] { grid-area: 3 / 2; --cap: #884952; --rim: #b57680; --base: #642d3d; }
+  .skill[data-slot="3"] { grid-area: 1 / 2; --cap: #474671; --rim: #7e7ba9; --base: #302e52; }
+  .skill[data-slot="4"] { grid-area: 2 / 1; --cap: #435b57; --rim: #799587; --base: #293f42; }
   .skill:disabled { filter: saturate(.42); opacity: .68; }
   .skill[data-empty="true"] { opacity: .52; }
   .skill:hover:not(:disabled) { border-color: #fbdfbe; filter: brightness(1.1); }
@@ -202,11 +202,10 @@
   }
   .skill.is-casting { animation: cap-press .2s ease-out; }
   @keyframes cap-press { 35% { transform: translateY(2px); box-shadow: inset 0 2px 5px #21132d, 0 1px var(--base); } }
-  .cap-letter { font: 900 21px / 1 var(--mono); text-shadow: 0 1px #332232; }
-  .spell-mark { display: flex; gap: 2px; align-items: center; min-height: 10px; white-space: nowrap; font: 750 10px / 1 var(--mono); }
-  .spell-unit { color: var(--unit, #ffd9b4); }
-  .charge { color: #fff4f2; }
-  .spell-dots { font-size: 8px; color: #eadbe3; }
+  .spell-unit { color: var(--unit, #fff2f7); font: 900 21px / 1 var(--mono); text-shadow: 0 1px #332232; }
+  .spell-charges { position: absolute; inset-inline: 0; bottom: 5px; display: flex; justify-content: center; gap: 3px; }
+  .spell-charge { width: 4px; height: 4px; border-radius: 50%; background: var(--unit, #fff2f7); }
+  .spell-charge[data-spent] { background: transparent; border: 1px solid #f5deeb88; }
   .units-title { line-height: 1.25; }
   .hint { margin: 4px 0 7px; padding: 7px 10px; border: 1px solid #ad9bae; border-radius: 8px; background: #efebe3; color: #473851; font-size: 13px; line-height: 1.55; }
   .speaker { margin: 3px 14px 0 auto; width: 80px; height: 15px; display: flex; gap: 5px; align-items: end; transform: rotate(-18deg); }
@@ -272,8 +271,8 @@
     .system-button { min-height: 30px; gap: 3px; padding-block: 2px; }
     .system-button::before { width: 27px; height: 8px; }
     .pad-caption, .units-title { font-size: 10px; }
-    .cap-letter { font-size: 18px; }
-    .spell-mark { gap: 1px; font-size: 9px; }
+    .spell-unit { font-size: 18px; }
+    .spell-charges { bottom: 4px; }
     .radio { padding-inline: 5px; font-size: 10px; }
     .guide-content, .controls { grid-template-columns: 1fr; }
   }
@@ -354,7 +353,7 @@
       </div>
       <section class="spell-bank" aria-labelledby="units-title">
         <div class="skills" id="skills"></div>
-        <h2 class="units-title" id="units-title">单位转换 <span class="sr-only" id="unit-caption"></span></h2>
+        <h2 class="units-title" id="units-title">单位转换</h2>
       </section>
     </div>
     <p class="hint" id="hint" hidden></p>
@@ -369,7 +368,7 @@
         <h3>操作</h3>
         <div class="controls">
           <div class="control-line"><span>移动 / 推箱</span><span class="keys"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span></div>
-          <div class="control-line"><span>转换单位</span><span class="keys">ABXY / <kbd>1</kbd>–<kbd>4</kbd></span></div>
+          <div class="control-line"><span>转换单位</span><span class="keys">单位键 / <kbd>1</kbd>–<kbd>4</kbd></span></div>
           <div class="control-line"><span>切换目标</span><span class="keys"><kbd>Tab</kbd> / 点击</span></div>
           <div class="control-line"><span>撤销 / 重置</span><span class="keys"><kbd>Z</kbd> / <kbd>R</kbd></span></div>
           <div class="control-line" id="mm-control"><span>推毫米箱</span><span class="keys">长按方向 / <kbd>Shift</kbd> + 方向</span></div>
@@ -444,7 +443,7 @@ const LEVELS = [
   {
     name: "一格之微",
     goal: "把堵路的箱子变小，从上面走过去。",
-    hint: "靠近箱子，按 A（1）把它变成毫米箱。朝箱子走去就能直接踩过。",
+    hint: "靠近箱子，点 mm（或按 1）把它变成毫米箱。朝箱子走去就能直接踩过。",
     stock: {"mm":1},
     stages: [],
     map: [
@@ -531,7 +530,7 @@ const LEVELS = [
   {
     name: "涉水一步",
     goal: "把堵住下层的箱子化成可以涉过的水。",
-    hint: "站在箱子旁按 A（1）化水。沿原来的通道往下走，水格可以直接踩过。",
+    hint: "站在箱子旁，点 L（或按 1）化水。沿原来的通道往下走，水格可以直接踩过。",
     stock: {"L":1},
     stages: [],
     map: [
@@ -618,7 +617,7 @@ const LEVELS = [
   {
     name: "吨位校准",
     goal: "先把箱子送上重板，再变重。",
-    hint: "吨箱无法推动。先把普通箱子送到红板上，再按 A（1）施法。从上侧绕过红板进门。",
+    hint: "吨箱无法推动。先把普通箱子送到红板上，再点 t（或按 1）施法。从上侧绕过红板进门。",
     stock: {"t":1},
     stages: ["heavy"],
     map: [
@@ -1075,7 +1074,7 @@ const PALETTES = [
   { accent: '#a89b68', wall: '#514c36', wallShade: '#3b3a2b', floor: '#696548', floorLit: '#706b4b', grid: '#423e2cbf' },
   { accent: '#9d918a', wall: '#494642', wallShade: '#333439', floor: '#605a4e', floorLit: '#686055', grid: '#403e37bf' }
 ];
-const SPELL_KEYS = ['A', 'B', 'X', 'Y'];
+const SPELL_SLOTS = 4;
 const INK_POSES = [
   { lean: 0, edge: 0, lift: 0 },
   { lean: 1.2, edge: .9, lift: -1.1 },
@@ -1844,30 +1843,31 @@ function buildLevelPanel(level) {
     return row;
   }));
   const units = Object.keys(level.stock);
-  skillButtons = SPELL_KEYS.map((key, index) => {
+  skillButtons = Array.from({ length: SPELL_SLOTS }, (_, index) => {
     const unit = units[index];
+    const key = index + 1;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'skill';
-    button.dataset.key = key;
-    button.innerHTML = '<span class="cap-letter"></span><span class="spell-mark"></span>';
-    button.firstElementChild.textContent = key;
-    const mark = button.lastElementChild;
+    button.dataset.slot = key;
     if (!unit) {
       button.dataset.empty = 'true';
       button.disabled = true;
-      button.setAttribute('aria-label', key + '，本关未分配');
-      mark.textContent = '–';
-      return { key, unit, button };
+      button.setAttribute('aria-label', '本关未分配');
+      return { unit, button };
     }
-    const info = UNITS[unit];
-    button.style.setProperty('--unit', info.color);
-    button.title = key + ' / ' + (index + 1) + ' · ' + info.name + '。' + unitDescription(unit).rule;
-    button.setAttribute('aria-keyshortcuts', index + 1);
-    mark.innerHTML = '<span class="spell-unit"></span><span class="spell-dots">·</span><span class="charge"></span>';
-    mark.firstElementChild.textContent = unit;
+    button.style.setProperty('--unit', UNITS[unit].color);
+    button.setAttribute('aria-keyshortcuts', key);
+    button.innerHTML = '<span class="spell-unit"></span><span class="spell-charges" aria-hidden="true"></span>';
+    button.firstElementChild.textContent = unit;
+    const pips = Array.from({ length: level.stock[unit] }, () => {
+      const pip = document.createElement('span');
+      pip.className = 'spell-charge';
+      return pip;
+    });
+    button.lastElementChild.append(...pips);
     button.addEventListener('click', () => playCast(unit));
-    return { key, unit, button, charge: mark.lastElementChild };
+    return { key, unit, button, pips };
   });
   $('skills').replaceChildren(...skillButtons.map(skill => skill.button));
 }
@@ -1894,16 +1894,18 @@ function update(nextDevices = mechanisms(state)) {
   $('undo').disabled = historyStack.length === 0;
   $('feedback').dataset.ready = !!target;
   let prompt = '靠近箱子即可改变单位';
-  if (target) prompt = '已选中 100' + target.unit + ' · 按 ABXY 或数字键施法';
-  if (levelIndex === 0 && target?.unit === 'kg') prompt = '已选中 100kg · 按 A（数字键 1）缩小箱子';
+  if (target) prompt = '已选中 100' + target.unit + ' · 点单位键或按数字键施法';
+  if (levelIndex === 0 && target?.unit === 'kg') prompt = '已选中 100kg · 点 mm（或按 1）缩小箱子';
   $('feedback').textContent = message || (won ? '出口已抵达' : prompt);
   $('tab-hint').hidden = options < 2 || won;
-  $('unit-caption').textContent = 'A 对应 1，B 对应 2，X 对应 3，Y 对应 4';
-  for (const { key, unit, button, charge } of skillButtons) {
+  for (const { key, unit, button, pips } of skillButtons) {
     if (!unit) continue;
-    charge.textContent = state.stock[unit];
-    button.disabled = state.stock[unit] === 0;
-    button.setAttribute('aria-label', key + '，' + UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + unitDescription(unit).rule);
+    const remaining = state.stock[unit];
+    pips.forEach((pip, index) => pip.toggleAttribute('data-spent', index >= remaining));
+    button.disabled = remaining === 0;
+    const detail = '剩余 ' + remaining + ' 次。' + unitDescription(unit).rule;
+    button.title = unit + ' · 数字键 ' + key + ' · ' + detail;
+    button.setAttribute('aria-label', unit + '（' + UNITS[unit].name + '），' + detail);
   }
   levelButtons.forEach((button, index) => {
     const current = index === levelIndex;
