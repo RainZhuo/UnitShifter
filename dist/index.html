@@ -374,7 +374,7 @@ const UNITS = {
   kg: { name: '千克', color: '#b2c8df', edge: '#6885a0', fill: '#334d69', short: '普通推箱', rule: '每次推动一个箱子，可压普通压力板。' },
   t: { name: '吨', color: '#ffaf98', edge: '#d6806f', fill: '#643d43', short: '重压与破碎', rule: '无法推动，可压住重型压力板，或压碎脆弱地板。' },
   mm: { name: '毫米', color: '#ebdaff', edge: '#a991ec', fill: '#53477c', short: '可跨越、穿栅栏', rule: '轻点方向键跨过。长按方向键或按住 Shift 移动可推动，能穿栅栏，无法触发压力板。' },
-  cm: { name: '厘米', color: '#f7dc90', edge: '#d6b45d', fill: '#69583a', short: '双箱连推、遇水成桥', rule: '可一次推动两个相连的厘米箱，推入水格后成为浮桥。' },
+  cm: { name: '厘米', color: '#f7dc90', edge: '#d6b45d', fill: '#69583a', short: '双箱连推、浮桥承重', rule: '可一次推动两个相连的厘米箱。推入水格后成为浮桥，玩家和箱子都能从桥上通过。' },
   L: { name: '升', color: '#a4e5ff', edge: '#4cbbeb', fill: '#163b53', short: '涉水、灭火、导电', rule: '化为可以涉过的水格，熄灭自身及相邻火焰，并传导电力。' },
   v: { name: '伏特', color: '#e1fc9d', edge: '#a8d568', fill: '#425d40', short: '供电并打开电动门', rule: '可推动。自身或连通的水域与电源接口相邻时，打开电动门。' }
 };
@@ -385,10 +385,10 @@ const FEATURES = {
   P: ['⊙', '#b4c7dd', '普通压力板', '可用 100kg 压住'],
   F: ['▥', '#ad9fe7', '铁栅栏', '仅 100mm 箱子可穿过'],
   S: ['╳', '#f4b879', '脆弱地板', '100t 压碎后接通机械门'],
-  Q: ['ϟ', '#d7ed90', '电源接口', '相邻的带电物体可接通'],
+  Q: ['ϟ', '#d7ed90', '电源接口', '相邻的带电物体可接通，本关接口全亮才开电动门'],
   '!': ['△', '#ffa37b', '火焰', '100L 可熄灭自身及相邻火焰'],
-  L: ['≈', '#82d8fa', '水格 / 浮桥', '100cm 推入水格后成为浮桥'],
-  E: ['↗', '#77e8d1', '出口', '完成任务后走进出口']
+  L: ['≈', '#82d8fa', '水格 / 浮桥', '人可以涉水，箱子会沉。厘米浮桥可以承载箱子。'],
+  E: ['↗', '#77e8d1', '出口', '走进出口即可过关']
 };
 
 const LEVELS = [
@@ -425,16 +425,15 @@ const LEVELS = [
     ]
   },
   {
-    name: '水电联动', goal: '用两格连通的水把电送到远处的接口。',
+    name: '水电联动', goal: '用一个伏特箱和两格水，同时接通两侧接口。',
     stock: { L: 2, v: 1 }, key: ['Q', '!', 'E'],
-    hint: '让三个箱子在接口左侧的横向通道排成一排。靠近接口的两个变成水，最外侧变为伏特箱。箱子可以先推到火焰上，再变成水灭火。',
-    relay: 2,
-    tasks: [['铺设两格导电水路', 'relay'], ['接通电源接口', 'power'], ['抵达出口', 'exit']],
+    hint: '把三个箱子排在两端接口之间。左边变伏特，另外两个变水，让电传到右端。可先把箱子推到火焰上，再变水灭火。',
+    tasks: [['同时接通两处电源接口', 'power'], ['抵达出口', 'exit']],
     map: [
       '#############',
       '#.......##..#',
       '#....B.B##..#',
-      '#.@....!Q#..#',
+      '#.@.Q..!Q#..#',
       '#.....B.##..#',
       '#........DE.#',
       '#........#..#',
@@ -442,36 +441,34 @@ const LEVELS = [
     ]
   },
   {
-    name: '轻重配合', goal: '连推厘米箱搭出浮桥，再用吨箱打开出口。',
-    stock: { cm: 2, L: 1, t: 1 }, key: ['L', 'H', 'E'],
-    hint: '从上方绕到成排箱子中间的空格。用 B（2）把右边单独的箱子变成水，选框会切到左边相邻的箱子，再用 A（1）把它变成厘米箱。绕回左端，用 A（1）转换最左边的箱子，然后向右连推搭桥。',
-    needsBridge: true,
-    tasks: [['搭成浮桥', 'bridge'], ['压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
+    name: '轻重配合', goal: '灭火绕到右侧，连推两箱搭桥，把后箱送上重型压力板。',
+    stock: { cm: 2, L: 1, t: 1 }, key: ['!', 'L', 'H', 'E'],
+    hint: '把左上方的箱子变成水，熄灭绕行通道的火。分别靠近通道里的两个箱子，把它们都变成厘米箱。从左侧连推，前箱会在水里变成桥。继续把后箱推过桥，直到红色压力板，再变成吨箱。',
+    tasks: [['熄灭绕行通道的火', 'fire'], ['连推双箱搭成浮桥', 'bridge'], ['推箱过桥并压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
     map: [
       '#############',
-      '#......#.#..#',
-      '#...#..#.#..#',
-      '#@.BB.B..rE.#',
-      '#..###.#H#..#',
-      '#...#..#B#..#',
-      '#...#....#..#',
+      '#..B######..#',
+      '#..!....##..#',
+      '#...#.....#.#',
+      '#@.BB~..HrE.#',
+      '#..#######..#',
+      '#.....####..#',
       '#############'
     ]
   },
   {
-    name: '综合挑战', goal: '越过堵点、压碎地板，并用水路为最后一道门供电。',
+    name: '综合挑战', goal: '越过堵点、压碎地板，再用水路接通两处接口。',
     stock: { mm: 1, L: 2, v: 1, t: 1 }, key: ['S', 'Q', '!', 'E'],
-    hint: '先缩小左边挡路的箱子。第二个箱子只有到达脆弱地板后才变成吨箱。进入右舱后，把三个箱子排到接口正下方，从上到下变成水、水、伏特。',
-    relay: 2,
-    tasks: [['压碎地板，开启机械门', 'broken'], ['用水灭火并接通水路', 'relay'], ['接通电源接口', 'power'], ['抵达出口', 'exit']],
+    hint: '先缩小左边挡路的箱子，把第二个推上脆弱地板后再变成吨箱。进入右舱后，把三个箱子排在两处接口之间，从上到下变成水、水、伏特。',
+    tasks: [['压碎地板，开启机械门', 'broken'], ['同时接通两处电源接口', 'power'], ['抵达出口', 'exit']],
     map: [
       '#############',
       '#..#...###Q##',
       '#..#...#.B!.#',
       '#@.BB.SG.B..#',
-      '#..#...#.B.##',
-      '#..#...#..DE#',
-      '#..#...#..###',
+      '#..#...#.B..#',
+      '#..#...#..QD#',
+      '#..#...#..#E#',
       '#############'
     ]
   }
@@ -510,7 +507,8 @@ function createState(level) {
 }
 
 function boxAt(state, cell) {
-  return state.boxes.find(box => box.cell === cell && box.unit !== 'L')
+  return state.boxes.find(box => box.cell === cell && !box.bridge && box.unit !== 'L')
+    ?? state.boxes.find(box => box.cell === cell && box.bridge)
     ?? state.boxes.find(box => box.cell === cell);
 }
 
@@ -530,50 +528,35 @@ function syncTarget(state, afterCast = false) {
 
 function mechanisms(state) {
   const water = new Set(state.boxes.filter(box => box.unit === 'L').map(box => box.cell));
-  const energized = new Set();
-  const relayAt = new Map();
-  for (const box of state.boxes) {
-    if (box.unit !== 'v') continue;
-    energized.add(box.cell);
-    const seen = new Set();
-    for (const first of neighbors(box.cell)) {
-      if (!water.has(first) || seen.has(first)) continue;
-      const connected = [first];
-      seen.add(first);
-      for (let i = 0; i < connected.length; i++) {
-        for (const next of neighbors(connected[i])) {
-          if (!water.has(next) || seen.has(next)) continue;
-          seen.add(next);
-          connected.push(next);
-        }
-      }
-      for (const cell of connected) {
-        energized.add(cell);
-        relayAt.set(cell, connected.length);
-      }
-    }
-  }
+  const bridges = new Set(state.boxes.filter(box => box.bridge).map(box => box.cell));
   const heavy = new Set();
   const normal = new Set();
-  const power = new Set();
-  let relay = 0;
+  const terminals = [];
   for (const [cell, tile] of state.tiles.entries()) {
-    const box = boxAt(state, cell);
-    if (tile === 'H' && box?.unit === 't') heavy.add(cell);
-    if (tile === 'P' && isSolid(box)) normal.add(cell);
-    if (tile === 'Q' && neighbors(cell).some(next => energized.has(next))) {
-      power.add(cell);
-      relay = Math.max(relay, ...neighbors(cell).map(next => relayAt.get(next) ?? 0));
+    if (tile === '~') water.add(cell);
+    if (tile === 'H' && boxAt(state, cell)?.unit === 't') heavy.add(cell);
+    if (tile === 'P' && isSolid(boxAt(state, cell))) normal.add(cell);
+    if (tile === 'Q') terminals.push(cell);
+  }
+  const circuit = state.boxes.filter(box => box.unit === 'v').map(box => box.cell);
+  const energized = new Set(circuit);
+  for (let i = 0; i < circuit.length; i++) {
+    for (const cell of neighbors(circuit[i])) {
+      if (!water.has(cell) || energized.has(cell)) continue;
+      energized.add(cell);
+      circuit.push(cell);
     }
   }
-  return { water, energized, heavy, normal, power, relay, broken: state.tiles.includes('s') };
+  const power = new Set(terminals.filter(cell => neighbors(cell).some(next => energized.has(next))));
+  const powered = terminals.length > 0 && power.size === terminals.length;
+  return { water, bridges, energized, heavy, normal, terminals, power, powered, broken: state.tiles.includes('s') };
 }
 
 function doorOpen(tile, devices) {
   switch (tile) {
     case 'r': return devices.heavy.size > 0;
     case 'd': return devices.normal.size > 0;
-    case 'D': return devices.power.size > 0;
+    case 'D': return devices.powered;
     case 'G': return devices.broken;
     default: return true;
   }
@@ -589,7 +572,7 @@ function canPlace(state, box, cell, devices) {
   const occupant = boxAt(state, cell);
   return !!tile && tile !== '#' && tile !== 'Q'
     && (tile !== 'F' || box.unit === 'mm') && doorOpen(tile, devices)
-    && (!occupant || occupant.unit === 'L');
+    && (!occupant || occupant.bridge || occupant.unit === 'L');
 }
 
 function copyState(state) {
@@ -597,12 +580,13 @@ function copyState(state) {
 }
 
 function placeBox(state, box, cell, devices) {
-  if (devices.water.has(cell) && box.unit !== 'cm') {
+  const unsupportedWater = devices.water.has(cell) && !devices.bridges.has(cell);
+  if (unsupportedWater && box.unit !== 'cm') {
     state.boxes = state.boxes.filter(item => item.id !== box.id);
     return;
   }
   box.cell = cell;
-  box.bridge = devices.water.has(cell);
+  box.bridge = unsupportedWater;
 }
 
 function move(state, direction, pushSmall) {
@@ -642,12 +626,14 @@ function cast(state, unit) {
   if (state.tiles[target.cell] === 'F' && unit !== 'mm') return null;
   const result = copyState(state);
   const box = result.boxes.find(item => item.id === target.id);
-  const supportsBridge = result.boxes.some(item => item.cell === box.cell && item.unit === 'L' && item.id !== box.id);
+  const lowerBoxes = result.boxes.filter(item => item.cell === box.cell && item.id !== box.id);
+  const waterBelow = result.tiles[box.cell] === '~' || lowerBoxes.some(item => item.unit === 'L');
+  const bridgeBelow = lowerBoxes.some(item => item.bridge);
   box.unit = unit;
   box.bridge = false;
   result.stock[unit]--;
   result.turns++;
-  if (supportsBridge || (unit === 't' && result.tiles[box.cell] === 'S')) {
+  if ((waterBelow && (!bridgeBelow || unit === 'L')) || (unit === 't' && result.tiles[box.cell] === 'S')) {
     if (unit === 't' && result.tiles[box.cell] === 'S') result.tiles[box.cell] = 's';
     result.boxes = result.boxes.filter(item => item.id !== box.id);
   }
@@ -660,10 +646,8 @@ function cast(state, unit) {
   return result;
 }
 
-function cleared(level, state, devices = mechanisms(state)) {
-  return state.tiles[state.player] === 'E'
-    && (!level.relay || devices.relay >= level.relay)
-    && (!level.needsBridge || state.boxes.some(box => box.bridge));
+function cleared(state) {
+  return state.tiles[state.player] === 'E';
 }
 
 const $ = id => document.getElementById(id);
@@ -775,7 +759,7 @@ function ground(tile, cell, palette) {
   }
 }
 
-function drawDoor(progress, color, time) {
+function drawDoor(progress, color, time, inputs) {
   rounded(4, 8, 56, 49, 5, '#171122', color + 'a8', 1.6);
   ctx.save();
   ctx.beginPath();
@@ -790,7 +774,11 @@ function drawDoor(progress, color, time) {
   ctx.restore();
   const signal = progress > .65 ? '#dafa8b' : color;
   for (const x of [10, 54]) rounded(x - 3, 11, 6, 41, 2, '#352745', color + 'a0');
-  rounded(25, 9, 14, 4, 2, signal);
+  if (inputs) {
+    inputs.forEach((active, index) => dot(32 + (index - (inputs.length - 1) / 2) * 8, 11, 2.7, active ? '#efffa9' : '#6e6650'));
+  } else {
+    rounded(25, 9, 14, 4, 2, signal);
+  }
   if (progress > .65) {
     const pulse = Math.sin(time * 4) * 2;
     line([[20 + pulse, 32], [42 + pulse, 32], [37 + pulse, 27]], '#d6f486a8', 2);
@@ -831,7 +819,10 @@ function drawFixture(tile, cell, devices, time, now) {
   } else if (DOORS.includes(tile)) {
     const progress = doorMotion.has(cell) && !reducedMotion.matches
       ? travel(doorMotion.get(cell), now) : Number(doorOpen(tile, devices));
-    drawDoor(progress, { r: '#f09291', d: '#abc2d8', D: '#d2ee7a', G: '#eeb184' }[tile], time);
+    const inputs = tile === 'D' ? devices.terminals.map(terminal => devices.power.has(terminal)) : null;
+    drawDoor(progress, { r: '#f09291', d: '#abc2d8', D: '#d2ee7a', G: '#eeb184' }[tile], time, inputs);
+  } else if (tile === '~') {
+    drawWater(devices.energized.has(cell), time, cell);
   } else if (tile === 'E') {
     drawExit(time);
   } else if (tile === 'F') {
@@ -921,8 +912,9 @@ function drawBox(box, devices, time) {
     drawWater(devices.energized.has(box.cell), time, box.cell);
     rounded(9, 22, 46, 20, 5, '#10283add');
   } else if (box.bridge) {
-    rounded(4, 14, 56, 36, 5, '#574735', '#edd186', 1.7);
-    for (const x of [10, 17, 24, 40, 47, 54]) line([[x, 17], [x, 47]], '#e4c47378', 2.5);
+    rounded(3, 8, 58, 48, 5, '#574735', '#edd186', 1.7);
+    for (const x of [10, 17, 24, 40, 47, 54]) line([[x, 11], [x, 53]], '#e4c47378', 2.5);
+    for (const y of [12, 52]) line([[7, y], [57, y]], '#edd186b6', 2);
     rounded(8, 24, 48, 17, 4, '#292334df');
   } else {
     const size = { kg: 50, t: 54, mm: 30, cm: 46, v: 49 }[box.unit];
@@ -1168,11 +1160,14 @@ function paint(now = 0) {
   drawConnections(devices, time);
   for (const box of state.boxes) {
     if (box.unit !== 'L') continue;
-    const hasBridge = boxAt(state, box.cell)?.bridge;
-    at(coord(box.cell), () => hasBridge ? drawWater(devices.energized.has(box.cell), time, box.cell) : drawBox(box, devices, time));
+    at(coord(box.cell), () => devices.bridges.has(box.cell)
+      ? drawWater(devices.energized.has(box.cell), time, box.cell) : drawBox(box, devices, time));
   }
   for (const box of state.boxes) {
-    if (box.unit !== 'L') at(position(box.id, box.cell, now), () => drawBox(box, devices, time));
+    if (box.bridge) at(position(box.id, box.cell, now), () => drawBox(box, devices, time));
+  }
+  for (const box of state.boxes) {
+    if (box.unit !== 'L' && !box.bridge) at(position(box.id, box.cell, now), () => drawBox(box, devices, time));
   }
   if (!won) {
     for (const box of selectable(state)) at(position(box.id, box.cell, now), () => drawReticle(time, box.id === state.target));
@@ -1184,7 +1179,7 @@ function paint(now = 0) {
   const underPlayer = boxAt(state, visibleCell)?.unit;
   at(playerPosition, () => drawPlayer(blocked?.direction ?? state.facing, now, moving));
   if (underPlayer === 'mm') at(coord(visibleCell), drawMillimeterOutline);
-  if (underPlayer === 'L') at(playerPosition, () => drawWaterBubbles(time));
+  if (devices.water.has(visibleCell) && !devices.bridges.has(visibleCell)) at(playerPosition, () => drawWaterBubbles(time));
   drawSparks(now);
   if (blocked && ratioAt(blocked, now) === 1) blocked = null;
 }
@@ -1342,15 +1337,15 @@ function buildLevelPanel(level) {
   $('skills').replaceChildren(...skillButtons.map(skill => skill.button));
 }
 
-function taskDone(kind, level) {
+function taskDone(kind) {
   switch (kind) {
     case 'small': return state.boxes.some(box => box.id === 0 && box.unit === 'mm');
     case 'across': return state.boxes.some(box => xAt(box.cell) > 5);
     case 'heavy': return devices.heavy.size > 0;
     case 'normal': return devices.normal.size > 0;
-    case 'relay': return devices.relay >= level.relay;
-    case 'power': return devices.power.size > 0;
-    case 'bridge': return state.boxes.some(box => box.bridge);
+    case 'power': return devices.powered;
+    case 'fire': return !state.tiles.includes('!');
+    case 'bridge': return devices.bridges.size > 0;
     case 'broken': return devices.broken;
     case 'exit': return won;
     default: return false;
@@ -1386,7 +1381,7 @@ function update(nextDevices = mechanisms(state)) {
     button.setAttribute('aria-label', '第 ' + (index + 1) + ' 关 ' + LEVELS[index].name + (complete ? '，已通关' : ''));
   });
   level.tasks.forEach(([, kind], index) => {
-    const done = taskDone(kind, level);
+    const done = taskDone(kind);
     taskRows[index].dataset.done = done;
     taskRows[index].lastElementChild.textContent = done ? '已完成' : '待完成';
   });
@@ -1468,16 +1463,21 @@ function commit(result, unit = '') {
       message = '首个厘米箱已就绪 · 从上方绕到另一箱旁';
     } else if (changed) message = '已转为 100' + unit + ' · ' + UNITS[unit].short;
   }
-  if (state.boxes.some(box => box.bridge && !before.boxes.some(old => old.id === box.id && old.bridge))) {
-    message = '浮桥搭成 · 可以走过去';
+  if (levelIndex === 3 && before.tiles.includes('!') && !state.tiles.includes('!')) {
+    message = '火已熄灭 · 上方通道开放';
+  } else if (!unit && state.boxes.length < before.boxes.length) {
+    message = '箱子沉入水中 · 搭桥后箱子才能过水';
+  } else if ([...nextDevices.bridges].some(cell => !previousDevices.bridges.has(cell))) {
+    message = '浮桥搭成 · 继续把后箱推过水';
+  } else if (!unit && levelIndex === 3 && state.boxes.some(box => isSolid(box) && nextDevices.bridges.has(box.cell)
+    && !before.boxes.some(old => old.id === box.id && old.cell === box.cell))) {
+    message = '后箱已推上浮桥 · 继续往重型压力板推';
+  } else if (!gateOpened && nextDevices.power.size > previousDevices.power.size) {
+    message = '电源接口 ' + nextDevices.power.size + '/' + nextDevices.terminals.length + ' · 全亮后开门';
   }
-  const level = LEVELS[levelIndex];
-  if (cleared(level, state, nextDevices)) {
+  if (cleared(state)) {
     message = '';
     finishLevel();
-  }
-  else if (state.tiles[state.player] === 'E') {
-    message = level.needsBridge ? '出口已到达。请先搭成浮桥。' : '出口已到达。请先接通两格导电水路。';
   }
   update(nextDevices);
 }
@@ -1493,7 +1493,14 @@ function playMove(direction, pushSmall = false) {
       blocked = { direction, start: now, duration: 132 };
       cue('block');
     }
-    const box = boxAt(state, offset(state.player, DIRECTIONS[direction]));
+    const next = offset(state.player, DIRECTIONS[direction]);
+    const box = boxAt(state, next);
+    if (levelIndex === 3 && box?.unit === 'cm' && boxAt(state, offset(next, DIRECTIONS[direction]))?.unit === 'kg') {
+      notify('相邻两箱都变成厘米箱，才能一起推');
+    }
+    if (state.tiles[next] === 'D' && !devices.powered) {
+      notify('电源接口 ' + devices.power.size + '/' + devices.terminals.length + ' · 全亮后开门');
+    }
     if (box?.unit === 't') notify('100t 无法推动 · 试着从旁边绕过去');
     if (box?.unit === 'mm' && state.tiles[box.cell] === 'F' && !pushSmall) notify('长按方向键可把毫米箱推出栅栏');
   }
