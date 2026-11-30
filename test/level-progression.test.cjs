@@ -3,14 +3,15 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { test } = require('node:test');
 const { runInNewContext } = require('node:vm');
+const solutions = require('./level-solutions.json');
 
 const html = readFileSync(join(__dirname, '..', 'dist', 'index.html'), 'utf8');
 const gameScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const engine = gameScript.slice(0, gameScript.indexOf('const $ ='));
-const { LEVELS, DIRECTIONS, createState, move, cast, boxAt, indexAt, mechanisms, neighbors, canEnter, selectable, cleared } =
-  runInNewContext(engine + '\n({ LEVELS, DIRECTIONS, createState, move, cast, boxAt, indexAt, mechanisms, neighbors, canEnter, selectable, cleared })');
+const { LEVELS, WIDTH, HEIGHT, DIRECTIONS, createState, move, cast, boxAt, indexAt, mechanisms, neighbors, canEnter, selectable, cleared } =
+  runInNewContext(engine + '\n({ LEVELS, WIDTH, HEIGHT, DIRECTIONS, createState, move, cast, boxAt, indexAt, mechanisms, neighbors, canEnter, selectable, cleared })');
 
-const level = LEVELS[3];
+const level = LEVELS[19];
 const frontCell = indexAt(4, 4);
 const waterCell = indexAt(5, 4);
 const plateCell = indexAt(8, 4);
@@ -33,7 +34,7 @@ test('Standing on the exit is the entire victory condition in every level', () =
   }
 });
 
-test('Level 4 extinguishes fire, pushes two cm crates, then sends the rear crate across the bridge', () => {
+test('Level 20 extinguishes fire, pushes two cm crates, then sends the rear crate across the bridge', () => {
   const first = cast(walk(createState(level), 'right'), 'cm');
   assert.equal(move(first, 'right'), null, 'One cm crate cannot move the other kg crate');
   const beforeWater = walk(first, 'up', 'up', 'up');
@@ -79,15 +80,20 @@ function hasSolution(initial, mayEnterState = () => true) {
   for (let i = 0; i < pending.length; i++) {
     const state = pending[i];
     if (cleared(state)) return true;
-    for (const direction of Object.keys(DIRECTIONS)) visit(move(state, direction));
-    for (const box of selectable(state)) {
+    const targets = selectable(state);
+    const nearSmall = targets.some(box => box.unit === 'mm');
+    for (const direction of Object.keys(DIRECTIONS)) {
+      visit(move(state, direction));
+      if (nearSmall) visit(move(state, direction, true));
+    }
+    for (const box of targets) {
       for (const unit of Object.keys(state.stock)) visit(cast({ ...state, target: box.id }, unit));
     }
   }
   return false;
 }
 
-test('Level 4 cannot bypass the fire, bridge, or heavy plate', () => {
+test('Level 20 cannot bypass the fire, bridge, or heavy plate', () => {
   for (const [unit, charges] of [['L', 0], ['cm', 1], ['t', 0]]) {
     const state = createState(level);
     state.stock[unit] = charges;
@@ -110,10 +116,16 @@ function terrainReachesExit(state, devices) {
   return false;
 }
 
-test('Levels 3 and 5 physically block the exit until both terminal lights are on', () => {
-  for (const [i, cells] of [[2, [[5, 3], [6, 3], [7, 3]]], [4, [[10, 4], [10, 3], [10, 2]]]]) {
+test('Two-terminal gates physically block exit until both lights are on', () => {
+  const layouts = [
+    [8, [[5, 2], [6, 2]]],
+    [9, [[5, 2], [6, 2], [6, 3]]],
+    [21, [[8, 3], [8, 2]]],
+    [23, [[8, 4], [8, 3], [8, 2]]]
+  ];
+  for (const [i, cells] of layouts) {
     const state = createState(LEVELS[i]);
-    if (i === 4) state.tiles[state.tiles.indexOf('S')] = 's';
+    if (state.tiles.includes('S')) state.tiles[state.tiles.indexOf('S')] = 's';
     state.boxes = cells.map(([x, y], id) => ({ id, cell: indexAt(x, y), unit: id ? 'L' : 'v', bridge: false }));
     const full = mechanisms(state);
     assert.equal(full.terminals.length, 2);
@@ -127,13 +139,77 @@ test('Levels 3 and 5 physically block the exit until both terminal lights are on
 });
 
 test('Casting water moves the target to the adjacent unconverted cargo', () => {
-  const state = createState(LEVELS[2]);
+  const state = createState(LEVELS[8]);
   state.player = indexAt(6, 3);
-  state.boxes = [[5, 3], [7, 3]].map(([x, y], id) => ({ id, cell: indexAt(x, y), unit: 'kg', bridge: false }));
+  state.boxes = [[5, 3], [6, 2]].map(([x, y], id) => ({ id, cell: indexAt(x, y), unit: 'kg', bridge: false }));
   state.target = 1;
   const water = cast(state, 'L');
   assert.equal(water.target, 0);
   const powered = cast(water, 'v');
-  assert.equal(boxAt(powered, indexAt(7, 3)).unit, 'L');
+  assert.equal(boxAt(powered, indexAt(6, 2)).unit, 'L');
   assert.equal(boxAt(powered, indexAt(5, 3)).unit, 'v');
+});
+
+test('Lessons separate stepping over a millimetre crate, coordinated pushing, and crossing a fence', () => {
+  const lessons = [[0, 'mm', 0], [1, 'mm', 0], [2, 'cm', 1], [3, 'mm', 0], [3, 'cm', 0],
+    [5, 'L', 0], [6, 'L', 0], [7, 'v', 0], [10, 't', 0], [11, 't', 0]];
+  for (const [index, unit, charges] of lessons) {
+    const state = createState(LEVELS[index]);
+    state.stock[unit] = charges;
+    assert.equal(hasSolution(state), false, `Level ${index + 1} should need more than ${charges} ${unit} casts`);
+  }
+  for (const phase of LEVELS.slice(0, 5)) {
+    assert.ok(Object.keys(phase.stock).every(unit => unit === 'mm' || unit === 'cm'));
+  }
+  const shunting = createState(LEVELS[1]);
+  assert.equal(hasSolution(shunting, state => state.boxes.every(box =>
+    box.unit !== 'mm' || box.cell === shunting.boxes.find(original => original.id === box.id).cell)), false);
+  const fence = createState(LEVELS[3]);
+  assert.equal(hasSolution(fence, state => state.boxes.every(box => state.tiles[box.cell] !== 'F')), false);
+});
+
+test('A gate linked to two plates stays closed until both matching plates are occupied', () => {
+  for (const [i, type, unit] of [[16, 'P', 'kg'], [22, 'H', 't']]) {
+    const state = createState(LEVELS[i]);
+    const positions = state.tiles.flatMap((tile, cell) => tile === type ? [cell] : []);
+    assert.equal(positions.length, 2);
+    state.boxes = [{ id: 0, cell: positions[0], unit, bridge: false }];
+    assert.equal(terrainReachesExit(state, mechanisms(state)), false);
+    state.boxes.push({ id: 1, cell: positions[1], unit, bridge: false });
+    assert.equal(terrainReachesExit(state, mechanisms(state)), true);
+  }
+});
+
+const shortcuts = { U: 'up', R: 'right', D: 'down', L: 'left' };
+
+test('Every published map and recorded solution works through the game engine', () => {
+  assert.equal(LEVELS.length, 25);
+  assert.equal(LEVELS.length, solutions.length);
+  assert.equal(new Set(LEVELS.map(level => level.map.join(''))).size, 25);
+  LEVELS.forEach((level, index) => {
+    const label = `Level ${index + 1} (${level.name})`;
+    assert.equal(level.map.length, HEIGHT, label);
+    assert.ok(level.map.every(row => row.length === WIDTH), label);
+    assert.ok(Object.keys(level.stock).length <= 4, label);
+    const tiles = level.map.join('');
+    assert.equal(tiles.match(/@/g)?.length, 1, label);
+    assert.equal(tiles.match(/E/g)?.length, 1, label);
+    let state = createState(level);
+    if (/[rdDG!]/.test(tiles)) {
+      assert.equal(terrainReachesExit(state, mechanisms(state)), false, label + ' must physically block the exit');
+    }
+    for (const step of solutions[index].split(' ')) {
+      const direction = shortcuts[step.toUpperCase()];
+      if (direction) {
+        state = move(state, direction, step === step.toLowerCase());
+      } else {
+        const [, unit, x, y] = step.match(/^([A-Za-z]+)(\d+),(\d+)$/);
+        const target = selectable(state).find(box => box.cell === indexAt(Number(x), Number(y)));
+        assert.ok(target, label + ' has no adjacent spell target for ' + step);
+        state = cast({ ...state, target: target.id }, unit);
+      }
+      assert.ok(state, label + ' has a blocked solution step ' + step);
+    }
+    assert.ok(cleared(state), label + ' must reach the exit');
+  });
 });

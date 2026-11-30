@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2c2634">
-<meta name="description" content="Unit Shift（单位魔方），在五座试炼舱里用单位转换改变物理规则。">
+<meta name="description" content="Unit Shift（单位魔方），五章二十五关，从长度变化到水电、重力和综合机关。">
 <title>Unit Shift · 单位魔方</title>
 <style>
   :root {
@@ -78,7 +78,15 @@
   .power i { width: 6px; height: 6px; border-radius: 50%; background: #fa816d; box-shadow: 0 0 5px #fa6c5b, inset 0 1px #ffd1ae; }
   .move-count { justify-self: end; }
   .move-count strong { color: #faf6f3; font: 800 14px var(--mono); margin-left: 5px; font-variant-numeric: tabular-nums; }
-  .level-buttons { display: flex; gap: 4px; padding-inline: 6px; background: #55535f; }
+  .level-picker { display: grid; justify-items: center; gap: 2px; padding-inline: 5px; background: #55535f; }
+  .level-buttons, .chapter-levels { display: flex; align-items: center; gap: 4px; }
+  .page-label { color: #e0e6cc; font-size: 10px; font-weight: 750; white-space: nowrap; line-height: 1.1; }
+  .chapter-step {
+    width: 23px; height: 24px; padding: 0; color: #ece8f1; background: #3c3c46;
+    border: 1px solid #797681; border-radius: 4px; font: 900 15px var(--mono);
+  }
+  .chapter-step:not(:disabled):hover { border-color: #d4dbc0; }
+  .chapter-step:disabled { opacity: .42; }
   .level-button {
     position: relative; width: 31px; min-height: 24px; padding: 1px 3px; color: #ece8f1;
     background: #3c3c46; border: 1px solid #797681; border-radius: 4px;
@@ -273,7 +281,10 @@
     .console { --direction-key: 32px; --spell-key: 38px; }
     .brand-cn { display: none; }
     .level-button { width: 24px; }
-    .level-buttons { gap: 3px; padding-inline: 2px; }
+    .level-picker { padding-inline: 3px; }
+    .level-buttons, .chapter-levels { gap: 3px; }
+    .chapter-step { width: 19px; }
+    .power span { display: none; }
   }
   @media (min-width: 601px) and (max-height: 830px) {
     .console { --direction-key: 39px; --spell-key: 48px; padding-top: 9px; }
@@ -298,8 +309,15 @@
     </header>
     <div class="bezel">
       <div class="bezel-top">
-        <span class="power"><i aria-hidden="true"></i>运行</span>
-        <nav class="level-buttons" id="level-buttons" aria-label="关卡选择"></nav>
+        <span class="power" aria-label="运行"><i aria-hidden="true"></i><span>运行</span></span>
+        <nav class="level-picker" aria-label="关卡选择">
+          <div class="level-buttons">
+            <button type="button" class="chapter-step" id="previous-chapter" aria-label="上一章">‹</button>
+            <span id="level-buttons" class="chapter-levels"></span>
+            <button type="button" class="chapter-step" id="next-chapter" aria-label="下一章">›</button>
+          </div>
+          <span class="page-label" id="page-label" aria-live="polite"></span>
+        </nav>
         <span class="move-count">步数<strong id="turns">00</strong></span>
       </div>
       <div class="lcd">
@@ -376,13 +394,13 @@ const UNITS = {
   mm: { name: '毫米', color: '#ebdaff', edge: '#a991ec', fill: '#53477c', short: '可跨越、穿栅栏', rule: '轻点方向键跨过。长按方向键或按住 Shift 移动可推动，能穿栅栏，无法触发压力板。' },
   cm: { name: '厘米', color: '#f7dc90', edge: '#d6b45d', fill: '#69583a', short: '双箱连推、浮桥承重', rule: '可一次推动两个相连的厘米箱。推入水格后成为浮桥，玩家和箱子都能从桥上通过。' },
   L: { name: '升', color: '#a4e5ff', edge: '#4cbbeb', fill: '#163b53', short: '涉水、灭火、导电', rule: '化为可以涉过的水格，熄灭自身及相邻火焰，并传导电力。' },
-  v: { name: '伏特', color: '#e1fc9d', edge: '#a8d568', fill: '#425d40', short: '供电并打开电动门', rule: '可推动。自身或连通的水域与电源接口相邻时，打开电动门。' }
+  v: { name: '伏特', color: '#e1fc9d', edge: '#a8d568', fill: '#425d40', short: '给电源接口供电', rule: '可推动。自身或连通的水域可接通相邻接口。所有接口通电后，电动门打开。' }
 };
 
 const FEATURES = {
   '@': ['◆', '#e0ff8f', '玩家', '移动到箱子相邻的格子施法'],
-  H: ['⊙', '#ff9c88', '重型压力板', '需要 100t 压住'],
-  P: ['⊙', '#b4c7dd', '普通压力板', '可用 100kg 压住'],
+  H: ['⊙', '#ff9c88', '重型压力板', '需要 100t 压住每块红板'],
+  P: ['⊙', '#b4c7dd', '普通压力板', '所有灰板压住后，普通闸门才会打开'],
   F: ['▥', '#ad9fe7', '铁栅栏', '仅 100mm 箱子可穿过'],
   S: ['╳', '#f4b879', '脆弱地板', '100t 压碎后接通机械门'],
   Q: ['ϟ', '#d7ed90', '电源接口', '相邻的带电物体可接通，本关接口全亮才开电动门'],
@@ -391,88 +409,472 @@ const FEATURES = {
   E: ['↗', '#77e8d1', '出口', '走进出口即可过关']
 };
 
+const LEVELS_PER_CHAPTER = 5;
+const CHAPTERS = ["长度工坊","水电实验室","重力船坞","机关联锁","综合试炼"];
+const chapterOf = index => Math.floor(index / LEVELS_PER_CHAPTER);
+const LESSON_RULES = {
+  0: { mm: ['可以踩过', '把箱子变小后，可以从上面直接走过去。'] },
+  1: { mm: ['移出货道', '轻点方向键踩过，面对毫米箱长按方向键可以推动它。'] },
+  5: { L: ['可以涉水', '化为一格水，玩家可以直接涉水通过。'] },
+  6: { L: ['可以灭火', '化水后，熄灭同格及上下左右相邻的火。'] },
+  7: { v: ['给接口供电', '仍可推动，紧邻电源接口时会打开电动门。'] },
+  10: { t: ['压住重板', '吨箱无法推动。放到红色重板上之后再施法。'] }
+};
+const OBJECTIVES = {
+  normal: '压住灰色压板',
+  heavy: '压住红色重板',
+  broken: '压碎裂板开启机械闸',
+  fire: '熄灭走廊的火焰',
+  bridge: '搭好浮桥',
+  power: '为电动门接通接口'
+};
+
+function prepareLevel({ stages, ...level }) {
+  const tiles = level.map.join('');
+  const key = ['F', 'P', 'H', 'S', '!', 'Q'].filter(tile => tiles.includes(tile));
+  if (tiles.includes('~') || level.stock.L) key.push('L');
+  key.push('E');
+  const tasks = stages.filter(Boolean).map(kind => [OBJECTIVES[kind], kind]);
+  tasks.push(['抵达出口', 'exit']);
+  return { ...level, key, tasks };
+}
+
 const LEVELS = [
+  // 长度工坊
   {
-    name: '重压与让路', goal: '缩小挡路箱，压住红色压力板，再走进出口。',
-    stock: { t: 1, mm: 1 }, key: ['@', 'H', 'E'],
-    hint: '把通道里第一个箱子缩成毫米箱并跨过去。有了推箱空间，先把第二个箱子推到红色压力板上，再变成吨箱。',
-    tasks: [['缩小挡路箱', 'small'], ['压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
+    name: "一格之微",
+    goal: "把堵路的箱子变小，从上面走过去。",
+    hint: "靠近箱子，按 A（1）把它变成毫米箱。朝箱子走去就能直接踩过。",
+    stock: {"mm":1},
+    stages: [],
     map: [
-      '#############',
-      '#...#....#..#',
-      '#..##.....#.#',
-      '#.@BB...HrE.#',
-      '#..##....#..#',
-      '#...#....#..#',
-      '#...#....#..#',
-      '#############'
+      "#############",
+      "#...#########",
+      "#...#########",
+      "#.@.BE#######",
+      "#...#########",
+      "#..##########",
+      "#############",
+      "#############"
     ]
   },
   {
-    name: '栅栏与复原', goal: '让毫米箱越过铁栅栏，再复原为千克箱压住开关。',
-    stock: { mm: 1, kg: 1 }, key: ['F', 'P', 'E'],
-    hint: '长按右方向键，把毫米箱一直推到栅栏后的灰色压力板上。也可以按住 Shift 再向右移动。从左上方通道绕过去，在另一侧将它复原。',
-    tasks: [['送箱子越过栅栏', 'across'], ['压住普通压力板', 'normal'], ['抵达出口', 'exit']],
+    name: "移出货道",
+    goal: "先踩过挡路箱，再把它推出货道。",
+    hint: "缩小前箱并踩上去。往下进侧袋，面对毫米箱长按向上，把它推离货道。然后绕去后箱右侧，把后箱向左送上灰板。",
+    stock: {"mm":1},
+    stages: ["normal"],
     map: [
-      '#############',
-      '#........#..#',
-      '#.####.#.#..#',
-      '#@.B.FP..dE.#',
-      '#..###...#..#',
-      '#..#.....#..#',
-      '#..#.....#..#',
-      '#############'
+      "#############",
+      "#...#########",
+      "#..#...######",
+      "#@.PBB.dE.###",
+      "#..#.########",
+      "#..##########",
+      "#############",
+      "#############"
     ]
   },
   {
-    name: '水电联动', goal: '用一个伏特箱和两格水，同时接通两侧接口。',
-    stock: { L: 2, v: 1 }, key: ['Q', '!', 'E'],
-    hint: '把三个箱子排在两端接口之间。左边变伏特，另外两个变水，让电传到右端。可先把箱子推到火焰上，再变水灭火。',
-    tasks: [['同时接通两处电源接口', 'power'], ['抵达出口', 'exit']],
+    name: "平行推力",
+    goal: "把相邻两箱同时变轻，一次推动一对。",
+    hint: "从上面绕到右边，分别把通道里的两个箱子变成厘米箱。从左端推它们，前箱会先压住灰板。",
+    stock: {"cm":2},
+    stages: ["normal"],
     map: [
-      '#############',
-      '#.......##..#',
-      '#....B.B##..#',
-      '#.@.Q..!Q#..#',
-      '#.....B.##..#',
-      '#........DE.#',
-      '#........#..#',
-      '#############'
+      "#############",
+      "#.....#######",
+      "#.....#######",
+      "#........####",
+      "#@.BB..PdE###",
+      "#..##########",
+      "#..##########",
+      "#############"
     ]
   },
   {
-    name: '轻重配合', goal: '灭火绕到右侧，连推两箱搭桥，把后箱送上重型压力板。',
-    stock: { cm: 2, L: 1, t: 1 }, key: ['!', 'L', 'H', 'E'],
-    hint: '把左上方的箱子变成水，熄灭绕行通道的火。分别靠近通道里的两个箱子，把它们都变成厘米箱。从左侧连推，前箱会在水里变成桥。继续把后箱推过桥，直到红色压力板，再变成吨箱。',
-    tasks: [['熄灭绕行通道的火', 'fire'], ['连推双箱搭成浮桥', 'bridge'], ['推箱过桥并压住重型压力板', 'heavy'], ['抵达出口', 'exit']],
+    name: "栅栏小径",
+    goal: "让毫米箱穿过栅栏，再变大压住灰板。",
+    hint: "长按方向把毫米箱推到栅栏后的灰板。人从上层通道绕过去，把它变成厘米箱。",
+    stock: {"mm":1,"cm":1},
+    stages: ["normal"],
     map: [
-      '#############',
-      '#..B######..#',
-      '#..!....##..#',
-      '#...#.....#.#',
-      '#@.BB~..HrE.#',
-      '#..#######..#',
-      '#.....####..#',
-      '#############'
+      "#############",
+      "#......######",
+      "#.###..######",
+      "#@.BFP..dE###",
+      "#..##..######",
+      "#..##########",
+      "#############",
+      "#############"
     ]
   },
   {
-    name: '综合挑战', goal: '越过堵点、压碎地板，再用水路接通两处接口。',
-    stock: { mm: 1, L: 2, v: 1, t: 1 }, key: ['S', 'Q', '!', 'E'],
-    hint: '先缩小左边挡路的箱子，把第二个推上脆弱地板后再变成吨箱。进入右舱后，把三个箱子排在两处接口之间，从上到下变成水、水、伏特。',
-    tasks: [['压碎地板，开启机械门', 'broken'], ['同时接通两处电源接口', 'power'], ['抵达出口', 'exit']],
+    name: "折线栅栏",
+    goal: "让同一个毫米箱穿过两道互相垂直的栅栏。",
+    hint: "先向右长按推过第一道栅栏，再从下方长按向上，推出第二道。从上层靠近灰板，把毫米箱变成厘米箱。",
+    stock: {"mm":1,"cm":1},
+    stages: ["normal"],
     map: [
-      '#############',
-      '#..#...###Q##',
-      '#..#...#.B!.#',
-      '#@.BB.SG.B..#',
-      '#..#...#.B..#',
-      '#..#...#..QD#',
-      '#..#...#..#E#',
-      '#############'
+      "#############",
+      "#.........###",
+      "#....P....###",
+      "#..##F##..dE#",
+      "#@.BF.....###",
+      "#......#..###",
+      "#....########",
+      "#############"
+    ]
+  },
+
+  // 水电实验室
+  {
+    name: "涉水一步",
+    goal: "把堵住下层的箱子化成可以涉过的水。",
+    hint: "站在箱子旁按 A（1）化水。沿原来的通道往下走，水格可以直接踩过。",
+    stock: {"L":1},
+    stages: [],
+    map: [
+      "#############",
+      "##..@..######",
+      "##.....######",
+      "####B########",
+      "####E########",
+      "#############",
+      "#############",
+      "#############"
+    ]
+  },
+  {
+    name: "灭火演习",
+    goal: "把火焰旁的箱子化水，打开走廊。",
+    hint: "水会熄灭上下左右相邻的火。站在左上方靠近箱子，原地化水即可。",
+    stock: {"L":1},
+    stages: ["fire"],
+    map: [
+      "#############",
+      "#....########",
+      "#...B#..#####",
+      "#@..!...E####",
+      "#...##..#####",
+      "#...#########",
+      "#############",
+      "#############"
+    ]
+  },
+  {
+    name: "首次通电",
+    goal: "把伏特箱推到接口旁，试着为门供电。",
+    hint: "先把箱子变成伏特。它仍然可以推动。向右推到接口正左边，再走下方经过电动门。",
+    stock: {"v":1},
+    stages: ["power"],
+    map: [
+      "#############",
+      "#......######",
+      "#......######",
+      "#.@.B..Q#####",
+      "#.......DE###",
+      "#......######",
+      "##....#######",
+      "#############"
+    ]
+  },
+  {
+    name: "一格水线",
+    goal: "给第二个接口补上一格导电的水。",
+    hint: "左箱变伏特只能接通一个接口。把另一箱从下面往上推一格再化水，电就会沿水格接通右端。",
+    stock: {"L":1,"v":1},
+    stages: ["power"],
+    map: [
+      "#############",
+      "#...#..#..###",
+      "#...QB.Q..###",
+      "#.@...B...###",
+      "#.........###",
+      "#.........DE#",
+      "###.......###",
+      "#############"
+    ]
+  },
+  {
+    name: "转角电路",
+    goal: "摆出拐弯的电路，同时接通两处接口。",
+    hint: "把三个箱子排成折线。用伏特接近左上接口，另两个化水，沿拐角把电送到右边。可先把箱子推上火格再化水。",
+    stock: {"L":2,"v":1},
+    stages: ["power"],
+    map: [
+      "#############",
+      "#.........###",
+      "#...Q..B..###",
+      "#....B!Q..###",
+      "#.@...B...###",
+      "#.........DE#",
+      "##........###",
+      "#############"
+    ]
+  },
+
+  // 重力船坞
+  {
+    name: "吨位校准",
+    goal: "先把箱子送上重板，再变重。",
+    hint: "吨箱无法推动。先把普通箱子送到红板上，再按 A（1）施法。从上侧绕过红板进门。",
+    stock: {"t":1},
+    stages: ["heavy"],
+    map: [
+      "#############",
+      "#.....#######",
+      "#......######",
+      "#.......#####",
+      "#@.B..HrE####",
+      "#....########",
+      "#...#########",
+      "#############"
+    ]
+  },
+  {
+    name: "压穿地板",
+    goal: "用箱子的重量压碎裂板，打开机械闸。",
+    hint: "把箱子推上裂板再变成吨。压碎裂板后形成可通行的缺口，并打开前方的机械门。",
+    stock: {"t":1},
+    stages: ["broken"],
+    map: [
+      "#############",
+      "#.....#######",
+      "#.....#######",
+      "#@.B.S.GE.###",
+      "#.....#######",
+      "#....########",
+      "#...#########",
+      "#############"
+    ]
+  },
+  {
+    name: "桥面载货",
+    goal: "从侧面搭桥，让普通箱子过水上灰板。",
+    hint: "上方箱子只负责铺桥。把它变成厘米箱并往下推入水，再把左边的货箱推过浮桥。",
+    stock: {"cm":1},
+    stages: ["bridge","normal"],
+    map: [
+      "#############",
+      "#.....#...###",
+      "#.....#...###",
+      "#..##B#...###",
+      "#@.B.~..P.dE#",
+      "#..###....###",
+      "#....##...###",
+      "#############"
+    ]
+  },
+  {
+    name: "临水转弯",
+    goal: "从下侧架桥，让载货箱过水后向北转弯。",
+    hint: "把下方箱子往上送进水格。货箱到水沟右边的转弯口后，再换到它下方往北推。",
+    stock: {"cm":1,"t":1},
+    stages: ["bridge","heavy"],
+    map: [
+      "#############",
+      "#..####...###",
+      "#..####H..rE#",
+      "#..####...###",
+      "#@.B.~....###",
+      "#..##B....###",
+      "#.....#...###",
+      "#############"
+    ]
+  },
+  {
+    name: "双跨水沟",
+    goal: "从水沟两侧分别下料，铺出两段浮桥。",
+    hint: "上面的厘米箱往下推，下面的往上推。铺齐两段后，从同一条横向通道推货。",
+    stock: {"cm":2,"t":1},
+    stages: ["bridge","heavy"],
+    map: [
+      "#############",
+      "#.....##..###",
+      "#..##B#...###",
+      "#@.B.~~.H.rE#",
+      "#..###B#..###",
+      "#......#..###",
+      "#.....#...###",
+      "#############"
+    ]
+  },
+
+  // 机关联锁
+  {
+    name: "货梯联锁",
+    goal: "先用普通压板打开货舱，再用吨箱接通出口。",
+    hint: "把左舱的箱子推上灰色压板。进右舱后，先把另一箱送到红板，再转换成吨。",
+    stock: {"t":1},
+    stages: ["normal","heavy"],
+    map: [
+      "#############",
+      "#....#....###",
+      "#....#....###",
+      "#..BP#....###",
+      "#@...d.BH.rE#",
+      "#....#....###",
+      "#...###...###",
+      "#############"
+    ]
+  },
+  {
+    name: "双压托盘",
+    goal: "让上下两块灰色压板同时受压。",
+    hint: "上层直接运箱。下层从左边把毫米箱推出栅栏，再从上方靠近灰板复原。",
+    stock: {"mm":1,"kg":1},
+    stages: ["normal"],
+    map: [
+      "#############",
+      "#........####",
+      "#...B.P...###",
+      "#@...#....###",
+      "#..##.....dE#",
+      "#..BFP...####",
+      "#..####...###",
+      "#############"
+    ]
+  },
+  {
+    name: "回绕通行",
+    goal: "小箱走栅栏，玩家走重力闸门。",
+    hint: "先把下方小箱送过栅栏。左边另一箱可向上推到裂板，变吨后走上层闸门，再给小箱复原。",
+    stock: {"mm":1,"kg":1,"t":1},
+    stages: ["broken","normal"],
+    map: [
+      "#############",
+      "#....#...####",
+      "#..S.G....###",
+      "#..B##....###",
+      "#@..BFP...dE#",
+      "#...##....###",
+      "#...###...###",
+      "#############"
+    ]
+  },
+  {
+    name: "交叉喷淋",
+    goal: "找出一处能同时挡住两侧火线的落点。",
+    hint: "把上方水箱推到井口正中再化水，它左右的火会一起熄灭。接着把下方的货箱推上裂板再变重。",
+    stock: {"L":1,"t":1},
+    stages: ["fire","broken"],
+    map: [
+      "#############",
+      "#.....#...###",
+      "#....B#...###",
+      "#...!.!...GE#",
+      "#@..#.#.B.###",
+      "#...###.S.###",
+      "#..####...###",
+      "#############"
+    ]
+  },
+  {
+    name: "轻重配合",
+    goal: "灭火绕到右侧，连推两箱搭桥，把后箱送上重型压力板。",
+    hint: "把左上方的箱子变成水，熄灭绕行通道的火。把通道里的两个箱子都变成厘米箱，从左侧连推。前箱成桥后，把后箱推到红板再变重。",
+    stock: {"cm":2,"L":1,"t":1},
+    stages: ["fire","bridge","heavy"],
+    map: [
+      "#############",
+      "#..B######..#",
+      "#..!....##..#",
+      "#...#.....#.#",
+      "#@.BB~..HrE.#",
+      "#..#######..#",
+      "#.....####..#",
+      "#############"
+    ]
+  },
+
+  // 综合试炼
+  {
+    name: "蓄水长线",
+    goal: "利用已连通的水渠，补上远端断点。",
+    hint: "把北侧可动箱送入水渠尽头的空格再化水，补上断点。再让伏特箱从左端给水渠通电。",
+    stock: {"L":1,"v":1},
+    stages: ["power"],
+    map: [
+      "#############",
+      "#.........###",
+      "#.......B.###",
+      "#..Q.~~~.Q###",
+      "#@..B.....###",
+      "#.........DE#",
+      "##........###",
+      "#############"
+    ]
+  },
+  {
+    name: "碎板分流",
+    goal: "用重压进入机房，再为上下两端接口供电。",
+    hint: "先把左边的箱子推上裂板再变重。右边把上方箱子送去做水，下方那个送到两接口之间供电。",
+    stock: {"t":1,"L":1,"v":1},
+    stages: ["broken","power"],
+    map: [
+      "#############",
+      "#....#..Q.###",
+      "#....#.B..###",
+      "#....#.B..###",
+      "#@.BSG..Q.###",
+      "#...##....DE#",
+      "#....#....###",
+      "#############"
+    ]
+  },
+  {
+    name: "临界载重",
+    goal: "分别从栅栏和浮桥运输货箱，压住两块重板。",
+    hint: "先把毫米箱送到上方红板，保持毫米状态，这样可以踩上去到达搭桥位置。下路架好桥后，再给两块红板分别配重。",
+    stock: {"mm":1,"cm":1,"t":2},
+    stages: ["bridge","heavy"],
+    map: [
+      "#############",
+      "#.........###",
+      "#..BFH#...###",
+      "#@.##..#..###",
+      "#..###B...###",
+      "#..B..~.H.rE#",
+      "#..####...###",
+      "#############"
+    ]
+  },
+  {
+    name: "双渠输电",
+    goal: "一段水用于运输，另一段水用于输电。",
+    hint: "左边要先搭桥才能把货箱运到右舱。右舱两个箱子送进接口间的竖槽，留下桥上运来的箱子供电。",
+    stock: {"cm":1,"L":2,"v":1},
+    stages: ["bridge","power"],
+    map: [
+      "#############",
+      "#.....#.Q.###",
+      "#.....#..B.##",
+      "#..##B#..B.##",
+      "#@.B.~.....##",
+      "#..###..Q.DE#",
+      "#....##...###",
+      "#############"
+    ]
+  },
+  {
+    name: "核心通道",
+    goal: "把毫米箱送进核心，再把它变成能过桥的货箱。",
+    hint: "先把下方小箱送过栅栏，再从上方压碎裂板进核心。熄灭右下的火才能站到双箱后方。两个箱子变厘米，向上连推，让后箱过桥，最后在红板上加重。",
+    stock: {"mm":1,"cm":2,"L":1,"t":2},
+    stages: ["broken","fire","bridge","heavy"],
+    map: [
+      "#############",
+      "#..BSGH...###",
+      "#....#~...###",
+      "#....#B#..###",
+      "#@..BF.#..###",
+      "#...##.!B.rE#",
+      "#...#########",
+      "#############"
     ]
   }
-];
+].map(prepareLevel);
 
 const DIRECTIONS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
 const STEPS = Object.values(DIRECTIONS);
@@ -531,11 +933,19 @@ function mechanisms(state) {
   const bridges = new Set(state.boxes.filter(box => box.bridge).map(box => box.cell));
   const heavy = new Set();
   const normal = new Set();
+  let heavyPlates = 0;
+  let normalPlates = 0;
   const terminals = [];
   for (const [cell, tile] of state.tiles.entries()) {
     if (tile === '~') water.add(cell);
-    if (tile === 'H' && boxAt(state, cell)?.unit === 't') heavy.add(cell);
-    if (tile === 'P' && isSolid(boxAt(state, cell))) normal.add(cell);
+    if (tile === 'H') {
+      heavyPlates++;
+      if (boxAt(state, cell)?.unit === 't') heavy.add(cell);
+    }
+    if (tile === 'P') {
+      normalPlates++;
+      if (isSolid(boxAt(state, cell))) normal.add(cell);
+    }
     if (tile === 'Q') terminals.push(cell);
   }
   const circuit = state.boxes.filter(box => box.unit === 'v').map(box => box.cell);
@@ -549,13 +959,13 @@ function mechanisms(state) {
   }
   const power = new Set(terminals.filter(cell => neighbors(cell).some(next => energized.has(next))));
   const powered = terminals.length > 0 && power.size === terminals.length;
-  return { water, bridges, energized, heavy, normal, terminals, power, powered, broken: state.tiles.includes('s') };
+  return { water, bridges, energized, heavy, normal, heavyPlates, normalPlates, terminals, power, powered, broken: state.tiles.includes('s') };
 }
 
 function doorOpen(tile, devices) {
   switch (tile) {
-    case 'r': return devices.heavy.size > 0;
-    case 'd': return devices.normal.size > 0;
+    case 'r': return devices.heavyPlates > 0 && devices.heavy.size === devices.heavyPlates;
+    case 'd': return devices.normalPlates > 0 && devices.normal.size === devices.normalPlates;
     case 'D': return devices.powered;
     case 'G': return devices.broken;
     default: return true;
@@ -819,7 +1229,13 @@ function drawFixture(tile, cell, devices, time, now) {
   } else if (DOORS.includes(tile)) {
     const progress = doorMotion.has(cell) && !reducedMotion.matches
       ? travel(doorMotion.get(cell), now) : Number(doorOpen(tile, devices));
-    const inputs = tile === 'D' ? devices.terminals.map(terminal => devices.power.has(terminal)) : null;
+    let inputs = tile === 'D' ? devices.terminals.map(terminal => devices.power.has(terminal)) : null;
+    if (tile === 'd' && devices.normalPlates > 1) {
+      inputs = Array.from({ length: devices.normalPlates }, (_, i) => i < devices.normal.size);
+    }
+    if (tile === 'r' && devices.heavyPlates > 1) {
+      inputs = Array.from({ length: devices.heavyPlates }, (_, i) => i < devices.heavy.size);
+    }
     drawDoor(progress, { r: '#f09291', d: '#abc2d8', D: '#d2ee7a', G: '#eeb184' }[tile], time, inputs);
   } else if (tile === '~') {
     drawWater(devices.energized.has(cell), time, cell);
@@ -1147,7 +1563,7 @@ function paint(now = 0) {
     background.height = height;
     ctx = background.getContext('2d');
     ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
-    const palette = PALETTES[levelIndex];
+    const palette = PALETTES[chapterOf(levelIndex)];
     for (const [cell, tile] of state.tiles.entries()) at(coord(cell), () => ground(tile, cell, palette));
     ctx = boardContext;
   }
@@ -1246,17 +1662,21 @@ function cue(name) {
   } catch { /* Audio stays optional if the browser blocks it. */ }
 }
 
-const storageKey = 'unit-shift-cleared-v1';
+const storageKey = 'unit-shift-cleared-v2';
 function readRecord() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
-    return saved && typeof saved === 'object' ? saved : {};
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
+    // The previous fourth map moved to level 20 without layout or rule changes.
+    const previous = JSON.parse(localStorage.getItem('unit-shift-cleared-v1'));
+    return Number.isFinite(previous?.[3]) && previous[3] > 0 ? { 19: previous[3] } : {};
   } catch { return {}; }
 }
 
 const record = readRecord();
 const historyStack = [];
 let levelIndex = 0;
+let chapterPage = 0;
 let state;
 let devices;
 let won = false;
@@ -1275,20 +1695,39 @@ function buildLevelButtons() {
     button.addEventListener('click', () => loadLevel(index));
     return button;
   });
-  $('level-buttons').replaceChildren(...levelButtons);
+  $('previous-chapter').addEventListener('click', () => showChapter(chapterPage - 1));
+  $('next-chapter').addEventListener('click', () => showChapter(chapterPage + 1));
+}
+
+function showChapter(page) {
+  chapterPage = Math.max(0, Math.min(CHAPTERS.length - 1, page));
+  const start = chapterPage * LEVELS_PER_CHAPTER;
+  $('level-buttons').replaceChildren(...levelButtons.slice(start, start + LEVELS_PER_CHAPTER));
+  $('page-label').textContent = '第' + (chapterPage + 1) + '章 · ' + CHAPTERS[chapterPage];
+  $('previous-chapter').disabled = chapterPage === 0;
+  $('next-chapter').disabled = chapterPage === CHAPTERS.length - 1;
+}
+
+function unitDescription(unit) {
+  const lesson = LESSON_RULES[levelIndex]?.[unit];
+  if (lesson) return { short: lesson[0], rule: lesson[1] };
+  if (levelIndex < LEVELS_PER_CHAPTER && unit === 'cm') {
+    return { short: '双箱连推', rule: '可以同时推动两个相连的厘米箱，也能压住灰色压板。' };
+  }
+  return UNITS[unit];
 }
 
 function buildLevelPanel(level) {
   $('level-number').textContent = String(levelIndex + 1).padStart(2, '0');
   $('level-name').textContent = level.name;
-  $('arena').style.setProperty('--sector', PALETTES[levelIndex].accent);
+  $('arena').style.setProperty('--sector', PALETTES[chapterOf(levelIndex)].accent);
   $('goal').textContent = level.goal;
   $('hint').hidden = true;
   $('hint').textContent = level.hint;
   $('hint-button').setAttribute('aria-expanded', 'false');
   $('hint-button').firstElementChild.textContent = '提示';
-  $('mm-control').hidden = !level.stock.mm;
-  $('pad-caption').textContent = level.stock.mm ? '轻点越过 · 长按推动' : '方向键';
+  $('mm-control').hidden = !level.stock.mm || levelIndex === 0;
+  $('pad-caption').textContent = level.stock.mm && levelIndex > 0 ? '轻点越过 · 长按推动' : '方向键';
   taskRows = level.tasks.map(([name]) => {
     const row = document.createElement('div');
     row.className = 'task';
@@ -1297,6 +1736,7 @@ function buildLevelPanel(level) {
     return row;
   });
   $('tasks').replaceChildren(...taskRows);
+  const hasPool = level.map.some(row => row.includes('~'));
   $('map-key').replaceChildren(...level.key.map(tile => {
     const [symbol, color, name, detail] = FEATURES[tile];
     const row = document.createElement('div');
@@ -1304,8 +1744,8 @@ function buildLevelPanel(level) {
     row.style.setProperty('--feature', color);
     row.innerHTML = '<span class="feature-icon" aria-hidden="true"></span><div><p class="feature-name"></p><p class="feature-detail"></p></div>';
     row.firstElementChild.textContent = symbol;
-    row.querySelector('.feature-name').textContent = name;
-    row.querySelector('.feature-detail').textContent = detail;
+    row.querySelector('.feature-name').textContent = tile === 'L' && !hasPool ? '水格' : name;
+    row.querySelector('.feature-detail').textContent = tile === 'L' && !hasPool ? unitDescription('L').rule : detail;
     return row;
   }));
   const units = Object.keys(level.stock);
@@ -1327,7 +1767,7 @@ function buildLevelPanel(level) {
     }
     const info = UNITS[unit];
     button.style.setProperty('--unit', info.color);
-    button.title = key + ' / ' + (index + 1) + ' · ' + info.name + '。' + info.rule;
+    button.title = key + ' / ' + (index + 1) + ' · ' + info.name + '。' + unitDescription(unit).rule;
     button.setAttribute('aria-keyshortcuts', index + 1);
     mark.innerHTML = '<span class="spell-unit"></span><span class="spell-dots">·</span><span class="charge"></span>';
     mark.firstElementChild.textContent = unit;
@@ -1339,13 +1779,11 @@ function buildLevelPanel(level) {
 
 function taskDone(kind) {
   switch (kind) {
-    case 'small': return state.boxes.some(box => box.id === 0 && box.unit === 'mm');
-    case 'across': return state.boxes.some(box => xAt(box.cell) > 5);
-    case 'heavy': return devices.heavy.size > 0;
-    case 'normal': return devices.normal.size > 0;
+    case 'heavy': return doorOpen('r', devices);
+    case 'normal': return doorOpen('d', devices);
     case 'power': return devices.powered;
     case 'fire': return !state.tiles.includes('!');
-    case 'bridge': return devices.bridges.size > 0;
+    case 'bridge': return devices.bridges.size >= Math.max(1, state.tiles.filter(tile => tile === '~').length);
     case 'broken': return devices.broken;
     case 'exit': return won;
     default: return false;
@@ -1362,7 +1800,7 @@ function update(nextDevices = mechanisms(state)) {
   $('feedback').dataset.ready = !!target;
   let prompt = '靠近箱子即可改变单位';
   if (target) prompt = '已选中 100' + target.unit + ' · 按 ABXY 或数字键施法';
-  if (levelIndex === 0 && state.turns === 0) prompt = '已选中 100kg · 按 B（数字键 2）缩小箱子';
+  if (levelIndex === 0 && target?.unit === 'kg') prompt = '已选中 100kg · 按 A（数字键 1）缩小箱子';
   $('feedback').textContent = message || (won ? '出口已抵达' : prompt);
   $('tab-hint').hidden = options < 2 || won;
   $('unit-caption').textContent = 'A 对应 1，B 对应 2，X 对应 3，Y 对应 4';
@@ -1370,7 +1808,7 @@ function update(nextDevices = mechanisms(state)) {
     if (!unit) continue;
     charge.textContent = state.stock[unit];
     button.disabled = state.stock[unit] === 0;
-    button.setAttribute('aria-label', key + '，' + UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + UNITS[unit].rule);
+    button.setAttribute('aria-label', key + '，' + UNITS[unit].name + '，剩余 ' + state.stock[unit] + ' 次。' + unitDescription(unit).rule);
   }
   levelButtons.forEach((button, index) => {
     const current = index === levelIndex;
@@ -1397,6 +1835,7 @@ function loadLevel(index, feedback = '') {
   stopDirection();
   clearEffects();
   levelIndex = index;
+  showChapter(chapterOf(index));
   state = createState(LEVELS[levelIndex]);
   syncTarget(state);
   historyStack.length = 0;
@@ -1424,9 +1863,14 @@ function finishLevel() {
   const last = levelIndex === LEVELS.length - 1;
   const all = LEVELS.every((_, index) => record[index] > 0);
   const unfinished = LEVELS.findIndex((_, index) => !record[index]);
-  $('win-title').textContent = all ? '五关全部完成' : '关卡通过';
+  const endOfChapter = chapterOf(levelIndex + 1) !== chapterOf(levelIndex);
+  const chapterComplete = endOfChapter && LEVELS.slice(levelIndex + 1 - LEVELS_PER_CHAPTER, levelIndex + 1)
+    .every((_, i) => record[levelIndex + 1 - LEVELS_PER_CHAPTER + i] > 0);
+  $('win-title').textContent = all ? '全部 ' + LEVELS.length + ' 关完成'
+    : chapterComplete ? CHAPTERS[chapterOf(levelIndex)] + '完成' : '关卡通过';
   $('win-detail').textContent = LEVELS[levelIndex].name + ' · ' + state.turns + ' 步完成';
-  $('next').textContent = last ? (all ? '重玩第一关' : '挑战未完成关卡') : '进入下一关';
+  $('next').textContent = last ? (all ? '重玩第一关' : '挑战未完成关卡')
+    : endOfChapter ? '进入下一章' : '进入下一关';
   $('next').onclick = () => loadLevel(last ? Math.max(unfinished, 0) : levelIndex + 1);
   const completed = state;
   const show = () => {
@@ -1455,21 +1899,22 @@ function commit(result, unit = '') {
   message = gateOpened ? '机关已接通 · 门开了' : '';
   if (unit && !gateOpened) {
     const changed = state.boxes.find(box => box.id === before.target);
-    if (levelIndex === 0 && unit === 'mm') message = '已转为 100mm · 轻点方向键直接踩过去';
-    else if (levelIndex === 1 && unit === 'mm') message = '已转为 100mm · 长按方向键把它推过栅栏';
+    if (unit === 'mm' && state.tiles.includes('F')) message = '已转为 100mm · 长按方向键把它推过栅栏';
+    else if (levelIndex === 1 && unit === 'mm') message = '已转为 100mm · 长按方向键可把它推出货道';
+    else if (unit === 'mm') message = '已转为 100mm · 轻点方向键直接踩过去';
     else if (changed && state.target !== before.target && state.boxes.some(box => box.id === state.target && box.unit === 'kg')) {
       message = '已转为 100' + unit + ' · 已选中旁边的 100kg';
-    } else if (levelIndex === 3 && unit === 'cm' && state.stock.cm && state.boxes.filter(box => box.unit === 'cm').length === 1) {
+    } else if (unit === 'cm' && state.stock.cm && state.boxes.filter(box => box.unit === 'cm').length === 1) {
       message = '首个厘米箱已就绪 · 从上方绕到另一箱旁';
-    } else if (changed) message = '已转为 100' + unit + ' · ' + UNITS[unit].short;
+    } else if (changed) message = '已转为 100' + unit + ' · ' + unitDescription(unit).short;
   }
-  if (levelIndex === 3 && before.tiles.includes('!') && !state.tiles.includes('!')) {
+  if (before.tiles.includes('!') && !state.tiles.includes('!') && !gateOpened) {
     message = '火已熄灭 · 上方通道开放';
   } else if (!unit && state.boxes.length < before.boxes.length) {
     message = '箱子沉入水中 · 搭桥后箱子才能过水';
   } else if ([...nextDevices.bridges].some(cell => !previousDevices.bridges.has(cell))) {
-    message = '浮桥搭成 · 继续把后箱推过水';
-  } else if (!unit && levelIndex === 3 && state.boxes.some(box => isSolid(box) && nextDevices.bridges.has(box.cell)
+    message = '浮桥搭成 · 箱子可以过水';
+  } else if (!unit && state.boxes.some(box => isSolid(box) && nextDevices.bridges.has(box.cell)
     && !before.boxes.some(old => old.id === box.id && old.cell === box.cell))) {
     message = '后箱已推上浮桥 · 继续往重型压力板推';
   } else if (!gateOpened && nextDevices.power.size > previousDevices.power.size) {
@@ -1495,11 +1940,17 @@ function playMove(direction, pushSmall = false) {
     }
     const next = offset(state.player, DIRECTIONS[direction]);
     const box = boxAt(state, next);
-    if (levelIndex === 3 && box?.unit === 'cm' && boxAt(state, offset(next, DIRECTIONS[direction]))?.unit === 'kg') {
+    if (box?.unit === 'cm' && boxAt(state, offset(next, DIRECTIONS[direction]))?.unit === 'kg') {
       notify('相邻两箱都变成厘米箱，才能一起推');
     }
     if (state.tiles[next] === 'D' && !devices.powered) {
       notify('电源接口 ' + devices.power.size + '/' + devices.terminals.length + ' · 全亮后开门');
+    }
+    if (state.tiles[next] === 'd' && !doorOpen('d', devices)) {
+      notify('灰色压板 ' + devices.normal.size + '/' + devices.normalPlates + ' · 压齐后开门');
+    }
+    if (state.tiles[next] === 'r' && !doorOpen('r', devices)) {
+      notify('重型压板 ' + devices.heavy.size + '/' + devices.heavyPlates + ' · 压齐后开门');
     }
     if (box?.unit === 't') notify('100t 无法推动 · 试着从旁边绕过去');
     if (box?.unit === 'mm' && state.tiles[box.cell] === 'F' && !pushSmall) notify('长按方向键可把毫米箱推出栅栏');
