@@ -1076,6 +1076,25 @@ const PALETTES = [
   { accent: '#9d918a', wall: '#494642', wallShade: '#333439', floor: '#605a4e', floorLit: '#686055', grid: '#403e37bf' }
 ];
 const SPELL_KEYS = ['A', 'B', 'X', 'Y'];
+const INK_POSES = [
+  { lean: 0, edge: 0, lift: 0 },
+  { lean: 1.2, edge: .9, lift: -1.1 },
+  { lean: -.9, edge: -.7, lift: .4 }
+];
+const GAIT_POSES = [
+  { lift: 0, stride: 2.4, squish: .045 },
+  { lift: -4.1, stride: 3.1, squish: -.035 },
+  { lift: -2.7, stride: -1.9, squish: -.025 },
+  { lift: .7, stride: -2.8, squish: .06 },
+  { lift: 0, stride: 0, squish: 0 }
+];
+const CRATE_PUSH_POSES = [.925, 1.055, .985, 1];
+const CRATE_CAST_POSES = [.82, 1.105, .98, 1.025, 1];
+const poseAt = (poses, progress) => poses[Math.min(poses.length - 1, Math.floor(progress * poses.length))];
+
+function inkPose(time, offset = 0) {
+  return INK_POSES[time === 0 ? 0 : (Math.floor(time * 6) + offset) % INK_POSES.length];
+}
 
 function poly(points, fill, stroke, width = 1) {
   ctx.beginPath();
@@ -1175,7 +1194,7 @@ function drawDoor(progress, color, time, inputs) {
   ctx.beginPath();
   ctx.rect(8, 10, 48, 44);
   ctx.clip();
-  const slide = 22 * progress;
+  const slide = 22 * (Math.round(progress * 10) / 10);
   for (const [sign, start] of [[-1, 8], [1, 32]]) {
     const edge = start + slide * sign;
     rounded(edge, 11, 24, 42, 2, color + '50', color + 'bb');
@@ -1190,7 +1209,7 @@ function drawDoor(progress, color, time, inputs) {
     rounded(25, 9, 14, 4, 2, signal);
   }
   if (progress > .65) {
-    const pulse = Math.sin(time * 4) * 2;
+    const pulse = inkPose(time).lean * 1.5;
     line([[20 + pulse, 32], [42 + pulse, 32], [37 + pulse, 27]], '#d6f486a8', 2);
     line([[42 + pulse, 32], [37 + pulse, 37]], '#d6f486a8', 2);
   }
@@ -1201,14 +1220,15 @@ function drawPlate(tile, cell, devices) {
   const color = tile === 'H' ? '#fa8a82' : '#bdd5e8';
   halo(32, 32, 34, color + (active ? '94' : '38'));
   rounded(3, 3, 58, 58, 8, '#211629', color + 'a0', 1.5);
-  rounded(8, 8, 48, 49, 7, color + (active ? '72' : '24'), color, 2);
-  rounded(13, 14, 38, 36, 5, null, color + '65');
+  const inset = active ? 2 : 0;
+  rounded(8 + inset, 8 + inset, 48 - inset * 2, 49 - inset, 7, color + (active ? '72' : '24'), color, 2);
+  rounded(13 + inset, 14 + inset, 38 - inset * 2, 36 - inset, 5, null, color + '65');
   for (const x of [8, 56]) for (const y of [8, 56]) dot(x, y, 2, color);
-  for (const y of [22, 30, 38]) line([[22, y], [32, y + 6], [42, y]], color, 2.5);
+  for (const y of [22, 30, 38]) line([[22, y + inset], [32, y + 6 + inset], [42, y + inset]], color, 2.5);
 }
 
 function drawExit(time) {
-  const pulse = 1.5 + Math.sin(time * 3);
+  const pulse = 1.5 + inkPose(time).edge;
   halo(32, 32, 45, '#a3f3aa74');
   rounded(5, 5, 54, 54, 9, '#12352e', '#9de8a2bd', 1.5);
   rounded(10, 10, 44, 44, 10, '#1c4338', '#40745e', 1.5);
@@ -1218,7 +1238,9 @@ function drawExit(time) {
   ctx.strokeStyle = '#b4f5bfa0';
   ctx.lineWidth = 1.5;
   ctx.stroke();
-  poly([[32, 32 - arc], [32 + arc, 32], [32, 32 + arc], [32 - arc, 32]], '#adf2a578', '#d1ffbe', 1.5);
+  const sway = inkPose(time).lean;
+  poly([[32 + sway, 32 - arc], [32 + arc, 32 + sway], [32 - sway, 32 + arc],
+    [32 - arc, 32 - sway]], '#adf2a578', '#d1ffbe', 1.5);
   dot(32, 32, 3.4, '#efffd1');
   for (const [x, y] of [[10, 12], [53, 12], [10, 51], [53, 51]]) dot(x, y, 1.5, '#aef6b3');
 }
@@ -1321,17 +1343,26 @@ function drawWater(live, time, cell) {
   }
 }
 
-function drawBox(box, devices, time) {
+function drawBox(box, devices, time, now) {
   const unit = UNITS[box.unit];
   const small = box.unit === 'mm';
+  const pose = inkPose(time, box.id);
+  const slide = time && motion.get(box.id);
+  const morph = time && sparks.findLast(effect => effect.sprite === box.id);
+  const pushScale = slide ? poseAt(CRATE_PUSH_POSES, ratioAt(slide, now)) : 1;
+  const castScale = morph ? poseAt(CRATE_CAST_POSES, ratioAt(morph, now)) : 1;
+  const crossScale = 1 + (1 - pushScale) * .55;
+  ctx.save();
+  ctx.translate(32, 34);
+  ctx.scale(castScale * (slide?.horizontal ? pushScale : crossScale),
+    castScale * (slide?.horizontal ? crossScale : pushScale));
+  ctx.translate(-32, -34);
   if (box.unit === 'L') {
     drawWater(devices.energized.has(box.cell), time, box.cell);
-    rounded(9, 22, 46, 20, 5, '#10283add');
   } else if (box.bridge) {
     rounded(3, 8, 58, 48, 5, '#574735', '#edd186', 1.7);
     for (const x of [10, 17, 24, 40, 47, 54]) line([[x, 11], [x, 53]], '#e4c47378', 2.5);
-    for (const y of [12, 52]) line([[7, y], [57, y]], '#edd186b6', 2);
-    rounded(8, 24, 48, 17, 4, '#292334df');
+    for (const y of [12, 52]) line([[7, y], [31, y + pose.edge], [57, y]], '#edd186b6', 2);
   } else {
     const size = { kg: 50, t: 54, mm: 30, cm: 46, v: 49 }[box.unit];
     const x = (64 - size) / 2;
@@ -1341,22 +1372,28 @@ function drawBox(box, devices, time) {
     face.addColorStop(1, '#21152e');
     rounded(x - .5, x + 3.5, size + 1, size, 7, '#0b0715bd');
     rounded(x, x + 4, size, size, 6, '#1a1226', color + 'a0', 1.2);
-    rounded(x, x - 2, size, size, 6, face, color, 1.8);
+    rounded(x, x - 2, size, size, 6 + pose.edge, face, color, 1.8);
     rounded(x + 4, x + 2, size - 8, size - 8, 4, null, color + '7a', 1.3);
     if (small) {
-      dot(32, 23, 3, '#ebd6ff');
-      rounded(10, 32, 44, 15, 4, '#211831', color + 'ac');
+      dot(32 + pose.lean, 23 + pose.lift, 3, '#ebd6ff');
     } else {
       for (const a of [x + 7, x + size - 7]) {
-        for (const b of [x + 5, x + size - 8]) dot(a, b, 1.65, color);
+        for (const b of [x + 5, x + size - 8]) dot(a, b + pose.edge * .8, 1.65, color);
       }
-      for (const y of [x + 13, x + size - 14]) line([[x + 9, y], [x + size - 9, y]], color + '69', box.unit === 't' ? 2.2 : 1);
+      for (const y of [x + 13, x + size - 14]) {
+        line([[x + 9, y], [32 + pose.lean, y + pose.edge * 1.4], [x + size - 9, y]],
+          color + '86', box.unit === 't' ? 2.2 : 1.15);
+      }
     }
     if (box.unit === 'v') {
       halo(32, 21, 18, unit.color + (Math.sin(time * 5) > 0 ? 'a8' : '62'));
-      bolt(32, 20, unit.color);
+      bolt(32 + pose.lean, 20 + pose.lift, unit.color);
     }
   }
+  ctx.restore();
+  if (box.unit === 'L') rounded(9, 22, 46, 20, 5, '#10283add');
+  if (box.bridge) rounded(8, 24, 48, 17, 4, '#292334df');
+  if (small) rounded(10, 32, 44, 15, 4, '#211831', unit.edge + 'ac');
   ctx.fillStyle = unit.color;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1365,7 +1402,8 @@ function drawBox(box, devices, time) {
 }
 
 function drawReticle(time, primary) {
-  const size = primary ? 4 + Math.sin(time * 5) * 1.5 : 7;
+  const pose = inkPose(time);
+  const size = primary ? 4 + pose.edge : 7;
   const color = primary ? '#e8ffad' : '#c0b3f5a0';
   const far = 64 - size;
   ctx.save();
@@ -1376,38 +1414,56 @@ function drawReticle(time, primary) {
   for (const [a, b] of [[size, size], [far, size], [size, far], [far, far]]) {
     const dx = a === size ? 1 : -1;
     const dy = b === size ? 1 : -1;
-    const length = primary ? 12 : 6;
+    const length = primary ? 12 + pose.lean : 6;
     line([[a + length * dx, b], [a, b], [a, b + length * dy]], color, primary ? 2.8 : 1.6);
   }
   if (primary) {
-    poly([[32, 0], [37, 5], [32, 10], [27, 5]], color);
+    const y = 1 + pose.edge;
+    poly([[32, y], [37, y + 4], [32, y + 8], [27, y + 4]], color);
   }
   ctx.restore();
 }
 
-function drawPlayer(facing, now, moving) {
+function drawPlayer(facing, time, now, moving) {
   ctx.save();
-  const lift = moving ? -Math.sin(moving * Math.PI) * 3.5 : 0;
+  const ink = inkPose(time);
+  const stridePose = moving === null ? { lift: ink.lift, stride: 0, squish: ink.edge * .012 }
+    : poseAt(GAIT_POSES, moving);
   const [dx, dy] = DIRECTIONS[facing];
   const nudge = blocked && !reducedMotion.matches ? Math.sin(Math.PI * ratioAt(blocked, now)) * 5 : 0;
   ctx.translate(32 + dx * nudge, 32 + dy * nudge);
   halo(0, 10, 33, '#ccf27866');
   rounded(-18, 10, 36, 15, 6, '#100c1ee0');
-  ctx.translate(0, lift);
-  for (const foot of [-14, 5]) rounded(foot, 11, 10, 9, 3, '#809749', '#dcf991', 1.2);
-  rounded(-22, -6, 6, 15, 2, '#746a67', '#cfc5a5');
-  rounded(16, -6, 6, 15, 2, '#746a67', '#cfc5a5');
+  if (moving !== null && moving >= .58 && moving < .95) {
+    ctx.save();
+    ctx.translate(-dx * 15, -dy * 9 + 20);
+    line([[-10, -3], [-9, -1], [-6, 1]], '#e6ec9a9c', 1.5);
+    line([[7, 2], [10, 0], [11, -2]], '#e6ec9a9c', 1.5);
+    ctx.restore();
+  }
+  ctx.translate(0, stridePose.lift);
+  const stride = stridePose.stride * (state.turns % 2 ? 1 : -1);
+  for (const [index, foot] of [-14, 5].entries()) {
+    const sign = index ? -1 : 1;
+    rounded(foot + dx * stride * sign, 11 + dy * stride * sign + stride * sign * .3,
+      10, 9, 3, '#809749', '#dcf991', 1.2);
+  }
+  ctx.scale(1 + stridePose.squish * .7, 1 - stridePose.squish);
+  rounded(-22, -6 + ink.edge, 6, 15, 2, '#746a67', '#cfc5a5');
+  rounded(16, -6 - ink.edge, 6, 15, 2, '#746a67', '#cfc5a5');
   const shell = ctx.createLinearGradient(0, -23, 0, 16);
   shell.addColorStop(0, '#f4ffc3');
   shell.addColorStop(.44, '#d4f67e');
   shell.addColorStop(1, '#8aae49');
   rounded(-18, -21, 36, 37, 9, shell, '#f0ffbf', 1.5);
   rounded(-13, -14, 26, 17, 6, '#372554', '#695a83', 1.2);
-  for (const eye of [-5, 5]) rounded(eye - 1 + dx * 2, -10 + dy * 2, 3, 7, 1, '#eaffad');
+  const blink = Math.floor(time * 12) % 53;
+  const eyeHeight = moving === null && blink >= 49 && blink <= 51 ? (blink === 50 ? 1.5 : 4) : 7;
+  for (const eye of [-5, 5]) rounded(eye - 1 + dx * 2, -6.5 + dy * 2 - eyeHeight / 2, 3, eyeHeight, 1, '#eaffad');
   line([[-6, 9], [6, 9]], '#5a703c', 2);
-  line([[-10, -18], [4, -18]], '#fffcdfb0', 1.5);
-  line([[7, -21], [11, -26]], '#f1f5ad', 1.4);
-  dot(12, -27, 2.65, '#edffd1');
+  line([[-10, -18], [-4, -18 + ink.edge], [4, -18]], '#fffcdfb0', 1.5);
+  line([[7, -21], [9 + ink.lean, -25], [12 + ink.lean * 2, -27]], '#f1f5ad', 1.4);
+  dot(12 + ink.lean * 2, -27, 2.65, '#edffd1');
   ctx.restore();
 }
 
@@ -1464,10 +1520,12 @@ function position(key, cell, now) {
   return [x + (nextX - x) * t, y + (nextY - y) * t];
 }
 
-function addSpark(cell, color, kind, now) {
+function addSpark(cell, color, kind, now, sprite = null) {
   if (reducedMotion.matches) return;
-  const count = kind === 'win' ? 25 : kind === 'push' ? 5 : 14;
-  sparks.push({ cell, color, kind, count, start: now, duration: kind === 'win' ? 950 : kind === 'push' ? 200 : 420 });
+  const [count, duration] = {
+    win: [25, 950], push: [5, 200], plate: [7, 235], cast: [11, 400], door: [14, 420]
+  }[kind];
+  sparks.push({ cell, color, kind, count, sprite, start: now, duration });
 }
 
 function transition(before, after, beforeDevices, afterDevices, unit) {
@@ -1483,15 +1541,24 @@ function transition(before, after, beforeDevices, afterDevices, unit) {
       continue;
     }
     if (next.cell !== box.cell) {
-      motion.set(box.id, { from: position(box.id, box.cell, now), to: coord(next.cell), start: now, duration: 139 });
+      motion.set(box.id, {
+        from: position(box.id, box.cell, now), to: coord(next.cell), start: now, duration: 139,
+        horizontal: xAt(box.cell) !== xAt(next.cell)
+      });
       addSpark(next.cell, UNITS[next.unit].edge, 'push', now);
     }
   }
   if (unit) {
     const box = before.boxes.find(item => item.id === before.target);
-    if (box) addSpark(box.cell, UNITS[unit].color, 'cast', now);
+    if (box) addSpark(box.cell, UNITS[unit].color, 'cast', now, box.id);
   }
   for (const [cell, tile] of after.tiles.entries()) {
+    if ('HP'.includes(tile)) {
+      const plate = tile === 'P' ? 'normal' : 'heavy';
+      if (afterDevices[plate].has(cell) && !beforeDevices[plate].has(cell)) {
+        addSpark(cell, tile === 'P' ? '#c8e8ff' : '#ffd4b1', 'plate', now);
+      }
+    }
     if (!DOORS.includes(tile)) continue;
     const isOpen = doorOpen(tile, afterDevices);
     const wasOpen = doorOpen(tile, beforeDevices);
@@ -1514,26 +1581,42 @@ function drawSparks(now) {
   for (const effect of sparks) {
     const { cell, color, kind, count } = effect;
     const [x, y] = coord(cell);
-    const t = ratioAt(effect, now);
-    const spread = kind === 'win' ? 124 : kind === 'push' ? 23 : 55;
+    const elapsed = ratioAt(effect, now);
+    const dust = kind === 'push' || kind === 'plate';
+    const t = kind === 'cast' ? Math.floor(elapsed * 10) / 10 : elapsed;
+    const spread = kind === 'win' ? 124 : dust ? 23 : 52;
     ctx.save();
     ctx.translate(x + 32, y + 32);
-    ctx.globalAlpha = (1 - t) ** .8;
-    if (kind !== 'push') {
+    ctx.globalAlpha = (1 - elapsed) ** .8;
+    if (kind === 'cast') {
+      const contour = Array.from({ length: 12 }, (_, i) => {
+        const angle = i * Math.PI / 6;
+        const radius = 13 + ease(t) * spread + (i % 3 - 1) * 2.2;
+        return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+      });
+      poly(contour, null, color, 2.4 * (1.1 - t));
+    } else if (!dust) {
       ctx.beginPath();
       ctx.arc(0, 0, 11 + ease(t) * spread, 0, Math.PI * 2);
       ctx.strokeStyle = color;
       ctx.lineWidth = 3 * (1.1 - t);
       ctx.stroke();
-      halo(0, 0, 38 + t * 35, color + '64');
     }
+    if (!dust) halo(0, 0, 38 + t * 35, color + '64');
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + t * (i % 2 ? .22 : -.16);
-      const r = 13 + ease(t) * spread * (.4 + (i % 5) * .15);
+      const r = (kind === 'plate' ? 26 : 13) + ease(t) * spread * (.4 + (i % 5) * .15);
       const px = Math.cos(a) * r;
       const py = Math.sin(a) * r;
-      if (i % 3) dot(px, py, (i % 3 + 1) * (1 - t / 2), color);
-      else line([[px - Math.cos(a) * 7, py - Math.sin(a) * 7], [px, py]], color, 1.8);
+      if (kind === 'cast' && i % 3 === 0) {
+        const size = 4 - 2 * t;
+        line([[px - size, py], [px + size, py]], color, 1.4);
+        line([[px, py - size], [px, py + size]], color, 1.4);
+      } else if (i % 3) {
+        dot(px, py, (i % 3 + 1) * (1 - t / 2), color);
+      } else {
+        line([[px - Math.cos(a) * 7, py - Math.sin(a) * 7], [px, py]], color, 1.8);
+      }
     }
     ctx.restore();
   }
@@ -1577,23 +1660,24 @@ function paint(now = 0) {
   for (const box of state.boxes) {
     if (box.unit !== 'L') continue;
     at(coord(box.cell), () => devices.bridges.has(box.cell)
-      ? drawWater(devices.energized.has(box.cell), time, box.cell) : drawBox(box, devices, time));
+      ? drawWater(devices.energized.has(box.cell), time, box.cell) : drawBox(box, devices, time, now));
   }
   for (const box of state.boxes) {
-    if (box.bridge) at(position(box.id, box.cell, now), () => drawBox(box, devices, time));
+    if (box.bridge) at(position(box.id, box.cell, now), () => drawBox(box, devices, time, now));
   }
   for (const box of state.boxes) {
-    if (box.unit !== 'L' && !box.bridge) at(position(box.id, box.cell, now), () => drawBox(box, devices, time));
+    if (box.unit !== 'L' && !box.bridge) at(position(box.id, box.cell, now), () => drawBox(box, devices, time, now));
   }
   if (!won) {
     for (const box of selectable(state)) at(position(box.id, box.cell, now), () => drawReticle(time, box.id === state.target));
   }
   const tween = motion.get('player');
-  const moving = tween && !reducedMotion.matches ? ratioAt(tween, now) : 0;
+  const walkTime = tween && time ? ratioAt(tween, now) : 1;
+  const moving = walkTime < 1 ? walkTime : null;
   const playerPosition = position('player', state.player, now);
   const visibleCell = indexAt(Math.round(playerPosition[0] / CELL), Math.round(playerPosition[1] / CELL));
   const underPlayer = boxAt(state, visibleCell)?.unit;
-  at(playerPosition, () => drawPlayer(blocked?.direction ?? state.facing, now, moving));
+  at(playerPosition, () => drawPlayer(blocked?.direction ?? state.facing, time, now, moving));
   if (underPlayer === 'mm') at(coord(visibleCell), drawMillimeterOutline);
   if (devices.water.has(visibleCell) && !devices.bridges.has(visibleCell)) at(playerPosition, () => drawWaterBubbles(time));
   drawSparks(now);
@@ -1604,7 +1688,11 @@ let frame = 0;
 let lastPaint = -Infinity;
 function animate(time) {
   frame = 0;
-  if (document.hidden || reducedMotion.matches) return;
+  if (document.hidden) return;
+  if (reducedMotion.matches) {
+    refreshBoard();
+    return;
+  }
   const active = sparks.length || blocked
     || [...motion.values(), ...doorMotion.values()].some(effect => ratioAt(effect, time) < 1);
   if (active || time - lastPaint >= 30) {
@@ -1615,6 +1703,7 @@ function animate(time) {
 }
 
 function refreshBoard() {
+  if (reducedMotion.matches && (motion.size || doorMotion.size || sparks.length)) clearEffects();
   paint(performance.now());
   if (!frame && !document.hidden && !reducedMotion.matches) frame = requestAnimationFrame(animate);
 }
