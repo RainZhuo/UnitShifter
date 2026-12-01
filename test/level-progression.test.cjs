@@ -253,11 +253,49 @@ test('Every published map and recorded solution works through the game engine', 
 });
 
 test('The relay, freight bridge and plate handoff cannot lose their required spell charges', () => {
-  for (const [index, unit, remaining] of [[25, 'mm', 0], [33, 'cm', 0], [37, 'L', 0], [40, 'cm', 1]]) {
+  for (const [index, unit, remaining] of [[26, 't', 0], [33, 'cm', 0], [37, 'L', 0], [40, 'cm', 1]]) {
     const state = createState(LEVELS[index]);
     state.stock[unit] = remaining;
     assert.equal(hasSolution(state), false, `${LEVELS[index].name} must need more ${unit} charges`);
   }
+});
+
+test('Levels 25 through 32 keep multiple mechanisms in the same run', () => {
+  for (let index = 24; index <= 31; index++) {
+    const level = LEVELS[index];
+    const state = recordedRoute(level, index).at(-1);
+    const devices = mechanisms(state);
+    const completed = {
+      normal: devices.normalPlates > 0 && devices.normal.size === devices.normalPlates,
+      heavy: devices.heavyPlates > 0 && devices.heavy.size === devices.heavyPlates,
+      bridge: devices.bridges.size > 0,
+      broken: devices.broken,
+      fire: state.tiles.includes('f') && !state.tiles.includes('!'),
+      power: devices.powered
+    };
+    const tasks = level.tasks.filter(([, kind]) => kind !== 'exit');
+    assert.ok(tasks.length >= 3, level.name);
+    for (const [, kind] of tasks) assert.ok(completed[kind], `${level.name} must activate ${kind}`);
+    const spent = Object.entries(level.stock).reduce((total, [unit, stock]) => total + stock - state.stock[unit], 0);
+    assert.ok(spent >= 4, `${level.name} must show at least four casts in its route`);
+  }
+});
+
+test('Level 26 needs the player on the far side of the first red plate before weighing it down', () => {
+  const route = recordedRoute(LEVELS[25], 25);
+  const plate = indexAt(5, 2);
+  const firstWeight = route.findIndex(state => mechanisms(state).heavy.has(plate));
+  assert.ok(firstWeight > 0);
+  const before = route[firstWeight - 1];
+  const after = route[firstWeight];
+  assert.equal(before.player, indexAt(5, 3));
+  assert.equal(boxAt(before, plate).unit, 'mm');
+  assert.ok(mechanisms(after).heavy.has(plate));
+  assert.equal(mechanisms(after).bridges.size, 0);
+  const premature = cast({ ...before, player: indexAt(5, 1), target: boxAt(before, plate).id }, 't');
+  assert.ok(premature);
+  assert.equal(move(premature, 'down'), null);
+  assert.equal(mechanisms(route.at(-1)).heavy.size, 2);
 });
 
 test('A voltage crate stays powered inside the gate before it becomes the final weight', () => {
